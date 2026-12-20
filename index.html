@@ -18,6 +18,11 @@ button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px soli
 #rimg:not([src]),#rimg:not([src])+p,#rpc[hidden],#rpa[hidden],#hwkw[hidden]{display:none!important}
 .lverr{margin:12px auto 0;max-width:520px;background:#3b0d0d;border:2px solid #e53935;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;text-align:left}.lverr[hidden]{display:none}
 .asr{margin:12px 0;padding:14px 16px;border:2px solid var(--gold);border-radius:14px;background:#101a3a}.asr[hidden]{display:none}.asr h3{margin:0 0 6px}#asl{list-style:none;padding:0;margin:0 0 8px}#asl li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;line-height:1.4}#asl li span{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800}#asl li.ok span{background:#1f9d55}#asl li.warn span{background:#d97706}
+.lvc{margin:10px 0;padding:10px 12px;border:2px solid #2b3a6b;border-radius:14px;background:#0f1836}.lvc[hidden]{display:none}.lvt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ubat{color:var(--mute);font-weight:700}.ubat.low{color:#ff6b6b}
+.lvc .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lvc .btn{min-height:48px}.umsg{margin:8px 0 0;color:#ffd666;font-weight:700}.umsg[hidden]{display:none}.lvbad.pz{background:#b45309!important}
+.drs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;padding:10px 12px;border:2px dashed var(--gold);border-radius:14px}.drs[hidden]{display:none}.drs span{color:#dbe3f7;font-weight:700}
+.mlog{margin:18px 0}.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mrow b{font-size:22px;min-width:28px;text-align:center}.mrow label{display:flex;gap:6px;align-items:center;color:var(--mute);font-weight:700}.mrow input{background:#08122b;color:#fff;border:1px solid #3a4a7a;border-radius:10px;padding:10px;font-size:16px;width:150px}
+.mlw{font-weight:800;margin:10px 0 2px}.mlr{color:var(--mute);margin:2px 0 8px}.mll{list-style:none;padding:0;margin:0 0 10px;max-height:420px;overflow:auto}.mll li{padding:9px 10px;border-radius:10px;margin:5px 0;background:#16224d;line-height:1.4}.mll li.w{border-left:6px solid #d32f2f}.mll li.n{border-left:6px solid #1f9d55}.mll li span{color:var(--mute)}.mll li em{float:right;font-style:normal;color:var(--mute)}.mll li.none{color:var(--mute);background:none}.mclip{margin-top:6px;min-height:36px!important;padding:4px 12px!important}
 </style>
 </head>
 <body>
@@ -80,6 +85,10 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
   </div>
  </div>
  <p class="lverr" id="lverr" role="alert" hidden></p>
+ <div class="lvc" id="lvc" hidden><div class="lvt"><b id="uov">Over 1</b><span id="ubat" class="ubat"></span></div>
+  <div class="acts"><button class="btn" id="ucp" type="button">⏸ Pause</button><button class="btn" id="ucn" type="button">Next over</button><button class="btn" id="uch" type="button">High ball</button><button class="btn" id="uco" type="button">Overturn</button></div>
+  <p class="umsg" id="umsg" hidden role="status"></p></div>
+ <div class="drs" id="drs" hidden><span id="drst"></span><button class="btn pri" id="drsb" type="button">Review</button></div>
  <div class="asr" id="asr" hidden role="status"><h3>Auto setup</h3><ul id="asl"></ul><div class="acts"><button class="btn pri" id="asa" type="button">Try again</button><button class="btn" id="asu" type="button">Undo</button><button class="btn" id="asc" type="button">Done</button></div></div>
 
 <style>
@@ -157,6 +166,11 @@ details li{margin:6px 0}
   <p>Press and hold the picture to save or share it.</p>
  </div>
 
+ <section class="mlog" id="mlog"><h2>Match log</h2>
+  <div class="mrow"><span>Over</span><button class="btn" id="mlom" type="button" aria-label="Previous over">−</button><b id="mlo">1</b><button class="btn" id="mlop" type="button" aria-label="Next over">+</button><label>Bowler <input id="mlbw" placeholder="Name" autocomplete="off"></label></div>
+  <p class="mlw" id="mlw"></p><p class="mlr">Team reviews left: <span id="mlr"></span></p>
+  <ul class="mll" id="mll"></ul>
+  <div class="acts"><button class="btn pri" id="mlsh" type="button">Share report</button><button class="btn" id="mlpr" type="button">Team reviews: 1 each</button><button class="btn" id="mlin" type="button">New innings</button><button class="btn" id="mlnew" type="button">New match</button></div></section>
  <h2>Checks this session</h2>
  <div class="hist" id="hist"></div>
  <p class="none" id="hnone">No checks yet. Each saved picture appears here.</p>
@@ -281,17 +295,22 @@ function verdict(){const v=$('vd'),t=$('vt'),s=$('vs');v.className='vd';const ab
  {const m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);if(m2/gap<.08)s.textContent+=' Very close call: check the replay.'}
  if(auto&&auto.ball===ball)s.textContent+=auto.sure?' Found automatically.':' Found automatically, estimated: the ball was hidden near the crease, so check the replay.';else if(track)s.textContent+=' Marked by hand.';
  if(TU&&TU.ball===ball&&TU.final!=null){v.className='vd '+(TU.final?'w':'n');t.textContent=TU.final?'Wide':'Not wide';s.textContent='Third umpire decision. App said: '+TU.app+'.'}
- else if(TU&&TU.ball===ball&&TU.pending){v.className='vd';t.textContent='Third umpire';s.textContent='Close call, waiting for the third umpire. App says: '+TU.app+'.'}}
+ else if(TU&&TU.ball===ball&&TU.pending){v.className='vd';t.textContent='Third umpire';s.textContent='Close call, waiting for the third umpire. App says: '+TU.app+'.'}
+ if(typeof CUR!=='undefined'&&CUR&&CUR.ball===ball&&CUR.final!=null&&(CUR.by==='overturned'||CUR.by==='high ball')){v.className='vd '+(CUR.final?'w':'n');t.textContent=CUR.final?'Wide':'Not wide';s.textContent=(CUR.by==='overturned'?'Overturned by the umpire.':'High ball: above the stumps.')+' App said: '+(CUR.wide?'Wide':'Not wide')+'.'}}
 let TU=null,TUON=true;try{TUON=localStorage.getItem('wc-tu')!=='0'}catch(e){}
-function closeCall(){if(!ball)return false;const xa=xAt(L.a,ball.y),xb=xAt(L.b,ball.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);return m2/gap<.1||!!(auto&&auto.ball===ball&&!auto.sure)}
+function highBall(pts,hit,T,cf){try{if(!pts||!hit||!vid.videoWidth)return false;const vw=vid.videoWidth,vh=vid.videoHeight;
+ const yc=yAt(L.c,hit.x),gpx=Math.abs(xAt(L.b,yc)-xAt(L.a,yc))*vw;if(gpx<8)return false;
+ const yTop=yc-(1.0/1.72)*gpx/vh,tc=T[cf]!=null?T[cf]:null;if(tc==null)return false;
+ return pts.some(p=>T[p.f]!=null&&T[p.f]>=tc-0.02&&T[p.f]<=tc+0.3&&p.y<yTop)}catch(e){return false}}
+function closeCall(){if(!ball)return false;const xa=xAt(L.a,ball.y),xb=xAt(L.b,ball.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);return m2/gap<.1||!!(auto&&auto.ball===ball&&(!auto.sure||auto.high))}
 function reviewTone(){if(!SND)return;const a=ac();if(a){const t=a.currentTime+.02;[[784,0],[587,.35],[784,.7],[587,1.05]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}setTimeout(()=>speak('Close call. Third umpire review.'),1450)}
 function openTU(hiEntry){if(!ball)return;const app=($('vt').textContent==='Third umpire'&&TU&&TU.app)?TU.app:$('vt').textContent+' '+(($('vs').textContent.match(/\((\d+)%/)||[])[1]?'('+$('vs').textContent.match(/\((\d+)%/)[1]+'% from the line)':'');
- TU={ball,app:app.trim(),pending:true,final:null,hi:hiEntry||null};if(LV)LV.hold=true;$('tu').hidden=false;document.body.classList.add('tuon');$('tuapp').textContent='App says: '+TU.app;draw();try{hkRedraw()}catch(e){}
+ TU={ball,app:app.trim()+(auto&&auto.ball===ball&&auto.high?' · Ball may be above the stumps':''),pending:true,final:null,hi:hiEntry||null};if(LV)LV.hold=true;$('tu').hidden=false;document.body.classList.add('tuon');$('tuapp').textContent='App says: '+TU.app;draw();try{hkRedraw()}catch(e){}
  try{(!$('hwkw').hidden?$('hwkw'):!$('rpc').hidden?$('rpc'):$('stg')).scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function decideTU(wide){if(!TU)return;if(TU.netId&&!TU.byRemote)netPub('dec/'+TU.netId,{wide,by:'cam'});TU.final=wide;TU.pending=false;$('tu').hidden=true;document.body.classList.remove('tuon');
  if(TU.hi){TU.hi.v=(wide?'Wide':'Not wide')+' · 3rd umpire';TU.hi.cls=wide?'w':'n';drawHist()}draw();
  if(SND){speak(wide?'Third umpire. Wide ball.':'Third umpire. Not wide.');setTimeout(()=>{if(wide)siren();else chime()},1300)}
- if(LV){LV.hold=false;LV.cool=performance.now()/1000+2.5;LV.C=[];LV.T=[];LV.R=[]}try{hkRedraw()}catch(e){}}
+ if(LV){LV.hold=false;LV.cool=performance.now()/1000+2.5;LV.C=[];LV.T=[];LV.R=[]}try{if(CUR&&CUR.ball===TU.ball)finalFor(wide,'3rd umpire')}catch(e){}try{hkRedraw()}catch(e){}}
 function pt(e){const p=ov.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=ov.getScreenCTM();if(!m)return{x:0,y:0};const q=p.matrixTransform(m.inverse());return{x:Math.min(1,Math.max(0,q.x/W)),y:Math.min(1,Math.max(0,q.y/H))}}
 function applyZ(){const r=stg.getBoundingClientRect(),mxx=r.width*(z-1),mxy=r.height*(z-1);tx=Math.min(0,Math.max(-mxx,tx));ty=Math.min(0,Math.max(-mxy,ty));zm.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';draw()}
 stg.addEventListener('pointerdown',e=>{if(!url)return;const h=e.target.closest&&e.target.closest('[data-h]');
@@ -343,7 +362,7 @@ function seekTo(t){return new Promise(res=>{let done=false;const f=()=>{if(done)
 function ln(p,q){return[{x:p.x,y:p.y},{x:q.x,y:q.y}]}
 async function run(){if(!url||url==='live'||busy||!vid.duration)return;vid.pause();busy='Reading the video…';stop=false;track=null;auto=null;ball=null;draw();
  try{const r=await detect();if(stop){busy=false;draw();return}busy=false;
-  if(r&&r.hit){auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();try{hkShow(r.pts,r.hit,r.T,$('vd').classList.contains('w'),ball)}catch(e){}if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
+  if(r&&r.hit){auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();try{hkShow(r.pts,r.hit,r.T,$('vd').classList.contains('w'),ball)}catch(e){}try{callMade(null,$('vd').classList.contains('w'),false,ball,null)}catch(e){}if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
   else{auto={fail:r&&r.msg||'Could not find the ball clearly. Step to the frame where the ball passes the batter and tap it.'};track=r&&r.pts&&r.pts.length?r.pts:null;$('mbadge').hidden=mode!=='mark'}
  }catch(e){busy=false;auto={fail:'Could not read this video automatically. Tap the ball by hand.'}}
  draw()}
@@ -360,11 +379,17 @@ function blobs(G,DF,f){const{DW,DH,N,seen,m,q}=G,amax=Math.max(14,N*.0025),dmax=
  for(let y=0;y<DH;y++){const o=y*DW;for(let x=0;x<DW;x++){const u=y>0?d1[o-DW+x]:d1[o+x],w=y<DH-1?d1[o+DW+x]:d1[o+x];d0[o+x]=(u+d1[o+x]+w)/3}}
  let sum=0,cnt=0;for(let y=0;y<DH;y+=2)for(let x=0;x<DW;x+=2){sum+=d0[y*DW+x];cnt++}
  const thr=Math.max(11,3.4*(sum/Math.max(1,cnt)));m.fill(0);seen.fill(0);for(let p=0;p<N;p++)if(d0[p]>thr)m[p]=1;DF=p=>d0[p];
- const cand=[];
+ const cand=[];if(!G.big||G.big.length!==N){G.big=new Uint8Array(N);G.bt=new Uint8Array(N)}const big=G.big;big.fill(0);let anyBig=false;
  for(let y=0;y<DH;y++)for(let x=0;x<DW;x++){const p=y*DW+x;if(!m[p]||seen[p])continue;let h=0,t=0,a=0,sx=0,sy=0,sv=0,x0=x,x1=x,y0=y,y1=y;q[t++]=p;seen[p]=1;
-  while(h<t){const c=q[h++],yy=(c/DW)|0,xx=c-yy*DW;a++;sx+=xx;sy+=yy;sv+=DF(c);if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(a>amax*3)continue;
+  while(h<t){const c=q[h++],yy=(c/DW)|0,xx=c-yy*DW;a++;sx+=xx;sy+=yy;sv+=DF(c);if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;
    for(const n of[c-1,c+1,c-DW,c+DW]){if(n<0||n>=N)continue;const nx=n%DW;if(Math.abs(nx-xx)>1)continue;if(m[n]&&!seen[n]){seen[n]=1;q[t++]=n}}}
-  const bw=x1-x0+1,bh=y1-y0+1;if(a>=2&&a<=amax&&Math.max(bw,bh)<=dmax&&Math.max(bw,bh)/Math.min(bw,bh)<=5&&a/(bw*bh)>=.3)cand.push({x:sx/a,y:sy/a,a,f,s:sv/a*Math.min(a,9)})}
+  const bw=x1-x0+1,bh=y1-y0+1;if(a>amax*1.5||Math.max(bw,bh)>dmax*1.3){anyBig=true;for(let k=0;k<t;k++)big[q[k]]=1}
+  else if(a>=2&&a<=amax&&Math.max(bw,bh)<=dmax&&Math.max(bw,bh)/Math.min(bw,bh)<=5&&a/(bw*bh)>=.3)cand.push({x:sx/a,y:sy/a,a,f,s:sv/a*Math.min(a,9)})}
+ // ignore ball-sized specks that touch a big moving shape (a player's arm, shirt or bat)
+ if(anyBig&&cand.length){const r=Math.max(2,Math.round(DW*.012)),bt=G.bt;
+  for(let y=0;y<DH;y++){let c=0;const o=y*DW;for(let x=-r;x<DW;x++){if(x+r<DW&&big[o+x+r])c++;if(x-r-1>=0&&big[o+x-r-1])c--;if(x>=0)bt[o+x]=c>0?1:0}}
+  const keep=[];for(const k of cand){const cx=Math.round(k.x),cy=Math.round(k.y);let hit=false;for(let y=Math.max(0,cy-r);y<=Math.min(DH-1,cy+r)&&!hit;y++)if(bt[y*DW+cx])hit=true;if(!hit)keep.push(k)}
+  cand.length=0;keep.forEach(k=>cand.push(k))}
  return cand.length>16?cand.sort((u,v)=>v.s-u.s).slice(0,16):cand}
 function phys(pts,T,L){
  // geometry from the lines: vanishing point of the wide lines gives the horizon row
@@ -445,7 +470,7 @@ let SND=true;try{SND=localStorage.getItem('wc-snd')!=='0'}catch(e){}
 function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{if(!ac.c)ac.c=new A();if(ac.c.state==='suspended')ac.c.resume()}catch(e){return null}return ac.c}
 function siren(){const a=ac();if(!a)return;const t=a.currentTime+.02;[0,1].forEach(v=>{const o=a.createOscillator(),g=a.createGain();o.type=v?'square':'sawtooth';for(let i=0;i<4;i++){const s0=t+i*.45;o.frequency.setValueAtTime(v?660:640,s0);o.frequency.linearRampToValueAtTime(v?1300:1260,s0+.22);o.frequency.linearRampToValueAtTime(v?660:640,s0+.45)}g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v?.12:.22,t+.05);g.gain.setValueAtTime(v?.12:.22,t+1.72);g.gain.exponentialRampToValueAtTime(.0001,t+1.85);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+1.9)})}
 function chime(){const a=ac();if(!a)return;const t=a.currentTime+.02;[[660,0],[880,.16]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.35);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.4)})}
-function announce(wide){if(!SND)return;if(wide){siren();setTimeout(()=>speak('Wide ball'),1950)}else{chime();setTimeout(()=>speak('Not wide'),500)}}
+function announce(wide){if(!SND)return;clearTimeout(announce.t);if(wide){siren();announce.t=setTimeout(()=>speak('Wide ball'),1950)}else{chime();announce.t=setTimeout(()=>speak('Not wide'),500)}}
 function sndLbl(){const b=$('snd');if(b){b.textContent='Sound: '+(SND?'on':'off');b.setAttribute('aria-pressed',SND)}}
 function beep(w){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=beep.a||(beep.a=new A()),o=a.createOscillator(),g=a.createGain();o.frequency.value=w?520:880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(e){}}
 async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.Android){navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(LV&&document.visibilityState==='visible'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{})})}}catch(e){}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){lvErr('NoAPI');return}
@@ -456,7 +481,7 @@ async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.
  if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
- LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop()}
+ LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
 function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  const app=/WideCheckApp/.test(navigator.userAgent);let m;
  if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
@@ -550,7 +575,7 @@ async function autoSetup(){ac();if(!url){await liveStart();if(!LV)return;await n
 function autoShow(r){const b=$('asr'),items=autoReport(r);
  $('asl').innerHTML=items.map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('');
  $('asu').hidden=!(r&&AS_UNDO);b.hidden=false;try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
-function liveStop(){if(!LV)return;try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
+function liveStop(){if(!LV)return;setTimeout(umpBar,0);try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
 function loop(){if(!LV)return;const cb=(n,md)=>{if(LV){let t=null;if(md){if(md.mediaTime>0)t=md.mediaTime;else if(md.captureTime>0)t=md.captureTime/1000}LV.ft=t}try{tick()}catch(e){}loop()};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb);else requestAnimationFrame(cb)}
 function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.stringify([L.a,L.b,L.c,vid.videoWidth,vid.videoHeight]);
  if(lv.key!==key){lv.key=key;lv.G=geo(vid.videoWidth,vid.videoHeight);lv.cv=document.createElement('canvas');lv.cv.width=lv.G.DW;lv.cv.height=lv.G.DH;lv.cx=lv.cv.getContext('2d',{willReadFrequently:true});lv.bg=null;lv.C=[];lv.T=[];lv.R=[];
@@ -563,7 +588,7 @@ function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.string
  if(lv.warm>0&&--lv.warm===0){$('lvbad').textContent='● LIVE · watching for the ball';$('lvbad').classList.remove('cal')}
  {let ft=lv.ft;if(ft==null||(lv.T.length&&lv.lastFt!=null&&!(ft>lv.lastFt&&ft-lv.lastFt<1)))ft=null;lv.lastFt=lv.ft;const tt=ft!=null&&lv.T.length&&lv.base!=null?lv.base+ft:now;if(ft!=null&&(lv.base==null||!lv.T.length))lv.base=now-ft;lv.C.push(cand);lv.T.push(ft!=null&&lv.base!=null?lv.base+ft:tt)}lv.rx.drawImage(vid,0,0,lv.rc.width,lv.rc.height);lv.R.push(lv.rx.getImageData(0,0,lv.rc.width,lv.rc.height));
  if(lv.C.length>90){lv.C.shift();lv.T.shift();lv.R.shift()}
- const n=lv.C.length;if(lv.hold||now<lv.cool||n<10||!lv.C.slice(-8).some(c=>c.length))return;
+ const n=lv.C.length;if(lv.paused||lv.hold||now<lv.cool||n<10||!lv.C.slice(-8).some(c=>c.length))return;
  const r=analyze(lv.C.map((c,i)=>c.map(o=>({x:o.x,y:o.y,a:o.a,f:i}))),lv.T,G,true);
  if(!r||!r.hit)return;const P=r.pts,sp=P.length>1?Math.hypot((P[P.length-1].x-P[0].x)*G.vw,(P[P.length-1].y-P[0].y)*G.vh)/Math.max(1,P[P.length-1].f-P[0].f):0;
  if(sp<4*(G.vw/1280))return;
@@ -571,7 +596,7 @@ function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.string
 
 // ---- Ball-tracking view (DRS-style) ----
 const HK={data:null,t0:0,raf:0};
-function hkState(){const b=HK.data&&HK.data.ball;if(TU&&b&&TU.ball===b){if(TU.pending)return'review';if(TU.final!=null)return TU.final?'wide':'ok'}return HK.data&&HK.data.wide?'wide':'ok'}
+function hkState(){const b=HK.data&&HK.data.ball;if(TU&&b&&TU.ball===b&&TU.pending)return'review';if(typeof CUR!=='undefined'&&CUR&&b&&CUR.ball===b&&CUR.final!=null&&CUR.by!=='auto')return CUR.final?'wide':'ok';if(TU&&b&&TU.ball===b){if(TU.pending)return'review';if(TU.final!=null)return TU.final?'wide':'ok'}return HK.data&&HK.data.wide?'wide':'ok'}
 function hkBuild(pts,hit,T){
  if(!pts||pts.length<3||!hit)return null;
  const lat=p=>{const xa=xAt(L.a,p.y),xb=xAt(L.b,p.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb);return(p.x-(lo+hi)/2)/Math.max(1e-6,(hi-lo)/2)};
@@ -715,6 +740,66 @@ function umpDone(id,wide,how){const R=NET.REV[id];if(R)R.done=true;if(TU){TU.fin
  NET.hist.unshift({wide,at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});$('uhist').innerHTML=NET.hist.map(h=>'<li class="'+(h.wide?'w':'n')+'">'+(h.wide?'Wide':'Not wide')+' <span>'+h.at+'</span></li>').join('');
  setTimeout(()=>{if(NET.cur===id){$('urev').hidden=true;$('uwait').hidden=false;NET.cur=null}},12000)}
 
+
+// ---- Umpire controls, match log, team reviews, clips, battery ----
+const LOG=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('wc-log')||'null')}catch(e){}return Object.assign({over:1,balls:0,bowler:'',innings:1,revPer:1,rev:{bat:1,bowl:1},items:[]},o||{})})();
+let CUR=null;const CLIPS=new Map();
+function logSave(){try{localStorage.setItem('wc-log',JSON.stringify(LOG))}catch(e){}}
+function logNew(wide,by){const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
+ LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();return it}
+function logSetFinal(it,wide,by,note){if(!it)return;const was=it.final;if(was!==wide){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
+ if(it.review&&it.revRes==null&&by==='3rd umpire'){const changed=it.app!==wide;it.revRes=changed?'kept':'lost';if(!changed)LOG.rev[it.review]=Math.max(0,LOG.rev[it.review]-1)}
+ logSave();logDraw()}
+// a call made by the app (live or recorded): remember it as the current ball
+function callMade(he,wide,rev,ballObj,clip){const it=logNew(wide,'auto');CUR={it,he,ball:ballObj,wide,by:'auto',final:null,at:Date.now()};if(clip)setTimeout(()=>{try{CLIPS.set(it.id,clip());if(CLIPS.size>12)CLIPS.delete(CLIPS.keys().next().value)}catch(e){}},400);umpBar();drsShow()}
+// overturn / high ball / third umpire -> final decision for the current ball
+function finalFor(wide,by,note){if(!CUR)return;if(TU&&TU.ball===CUR.ball&&!TU.pending)TU.final=wide;CUR.final=wide;CUR.by=by;CUR.note=note||'';logSetFinal(CUR.it,wide,by,note);
+ if(CUR.he){CUR.he.v=(wide?'Wide':'Not wide')+' · '+by;CUR.he.cls=wide?'w':'n';drawHist()}draw();try{hkRedraw()}catch(e){}drsShow();umpBar()}
+function announceBy(wide,lead){clearTimeout(announce.t);try{speechSynthesis.cancel()}catch(e){}if(!SND)return;if(wide){siren();setTimeout(()=>speak(lead+' Wide ball.'),1950)}else{chime();setTimeout(()=>speak(lead+' Not wide.'),500)}}
+function overturn(){if(!CUR){umpMsg('No call to overturn yet.');return}if(TU&&TU.pending&&TU.ball===CUR.ball){umpMsg('Waiting for the third umpire. Decide there.');return}
+ const now=CUR.final!=null?CUR.final:CUR.wide;finalFor(!now,'overturned','Overturned by the umpire');announceBy(!now,'Decision overturned.')}
+function highBallCall(){ac();if(CUR&&Date.now()-CUR.at<120000){if(TUON&&!(TU&&TU.pending)){ball=CUR.ball;openTU(CUR.he);if(TU)TU.app=TU.app+' · Umpire: ball above the stumps';$('tuapp').textContent='App says: '+TU.app;CUR.it.note='High ball';try{camSend()}catch(e){}reviewTone();return}
+  finalFor(true,'high ball','Ball above the stumps');announceBy(true,'High ball.');return}
+ const it=logNew(true,'high ball');it.note='Ball above the stumps';logSave();logDraw();announceBy(true,'High ball.')}
+function pauseToggle(force){if(!LV)return;const p=force!=null?force:!LV.paused;LV.paused=p;if(!p){LV.C=[];LV.T=[];LV.R=[];LV.cool=performance.now()/1000+1.5}
+ const b=$('lvbad');if(b)b.textContent=p?'⏸ PAUSED · tap Resume':'● LIVE · watching for the ball';b&&b.classList.toggle('pz',p);umpBar();if(SND)speak(p?'Paused.':'Watching.')}
+function nextOver(){LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. Change the bowler name below if needed, then tap Resume.')}
+function umpMsg(t){const m=$('umsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(umpMsg.t);umpMsg.t=setTimeout(()=>{m.hidden=true},6000)}
+function umpBar(){const b=$('lvc');if(!b)return;b.hidden=!LV;if(!LV)return;$('ucp').textContent=LV.paused?'▶ Resume':'⏸ Pause';$('ucp').classList.toggle('pri',!!LV.paused);
+ $('uco').disabled=!CUR;$('uov').textContent='Over '+LOG.over+' · ball '+Math.min(6,LOG.balls+1)}
+// team reviews (like DRS)
+function drsShow(){const w=$('drs');if(!w)return;if(!CUR||CUR.by!=='auto'||(TU&&TU.ball===CUR.ball)||LOG.revPer<=0||Date.now()-CUR.at>90000||CUR.it.review){w.hidden=true;return}
+ const side=CUR.wide?'bowl':'bat',left=LOG.rev[side];w.hidden=false;
+ $('drsb').textContent=(side==='bat'?'Batting side':'Bowling side')+' review ('+left+' left)';$('drsb').disabled=left<=0;
+ $('drst').textContent=CUR.wide?'Bowling side thinks it was not wide?':'Batting side thinks it was a wide?'}
+function drsAsk(){if(!CUR)return;const side=CUR.wide?'bowl':'bat';if(LOG.rev[side]<=0)return;ac();CUR.it.review=side;logSave();ball=CUR.ball;openTU(CUR.he);if(TU)TU.app=TU.app+' · '+(side==='bat'?'Batting':'Bowling')+' side review';$('tuapp').textContent='App says: '+TU.app;try{camSend()}catch(e){}reviewTone();$('drs').hidden=true;logDraw()}
+// match log + report
+function logDraw(){const l=$('mll');if(!l)return;$('mlo').textContent=LOG.over;$('mlbw').value=LOG.bowler;$('mlr').textContent='Batting side '+LOG.rev.bat+' · Bowling side '+LOG.rev.bowl+' (of '+LOG.revPer+')';$('mlpr').textContent='Team reviews: '+LOG.revPer+' each';
+ const wides=LOG.items.filter(i=>i.final).length;$('mlw').textContent=wides+' wide'+(wides===1?'':'s')+' · '+LOG.items.length+' call'+(LOG.items.length===1?'':'s');
+ l.innerHTML=LOG.items.length?LOG.items.map(i=>'<li class="'+(i.final?'w':'n')+'"><b>'+esc(i.ov)+'</b> '+esc(i.bowler||'—')+' · <b>'+(i.final?'Wide':'Not wide')+'</b>'+(i.by!=='auto'?' <span>('+esc(i.by)+(i.app!==i.final?', app said '+(i.app?'wide':'not wide'):'')+')</span>':'')+(i.review?' <span>· '+(i.review==='bat'?'batting':'bowling')+' review '+(i.revRes||'pending')+'</span>':'')+(i.note?' <span>· '+esc(i.note)+'</span>':'')+'<em>'+esc(i.at)+'</em>'+(CLIPS.has(i.id)?'<button class="btn mclip" data-id="'+i.id+'" type="button">Save clip</button>':'')+'</li>').join(''):'<li class="none">No calls yet.</li>';umpBar()}
+function logReport(){const by={};LOG.items.forEach(i=>{if(i.final){const k=i.bowler||'Unknown';by[k]=(by[k]||0)+1}});
+ const rv=['bat','bowl'].map(s=>{const its=LOG.items.filter(i=>i.review===s);return(s==='bat'?'Batting':'Bowling')+' side: '+its.length+' used, '+its.filter(i=>i.revRes==='kept').length+' successful'}).join('\n');
+ return'CHS Cup · Wide Check report · '+new Date().toLocaleDateString()+'\nWides: '+LOG.items.filter(i=>i.final).length+' in '+LOG.items.length+' calls\n\nWides by bowler:\n'+(Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'• '+k+': '+v).join('\n'):'• none')+'\n\nTeam reviews:\n'+rv+'\n\nAll calls (latest first):\n'+LOG.items.map(i=>i.ov+' '+(i.bowler||'—')+' '+(i.final?'WIDE':'not wide')+(i.by!=='auto'?' ('+i.by+')':'')+(i.note?' · '+i.note:'')).join('\n')}
+async function logShare(){const t=logReport();try{if(navigator.share){await navigator.share({title:'Wide Check report',text:t});return}}catch(e){return}try{await navigator.clipboard.writeText(t);umpMsg('Report copied. Paste it in WhatsApp.')}catch(e){alert(t)}}
+// replay clip -> small video file
+async function saveClip(id){const c=CLIPS.get(id);if(!c||!c.frames.length)return;const it=LOG.items.find(i=>i.id===id);
+ const im0=new Image();await new Promise(r=>{im0.onload=r;im0.onerror=r;im0.src=c.frames[0]});const cv=document.createElement('canvas');cv.width=im0.naturalWidth||420;cv.height=im0.naturalHeight||236;const x=cv.getContext('2d');
+ const imgs=await Promise.all(c.frames.map(d=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=d})));
+ const label=it?(it.ov+' '+(it.final?'WIDE':'NOT WIDE')+(it.by!=='auto'?' · '+it.by:'')):'';
+ const drawF=k=>{const im=imgs[k];if(im)x.drawImage(im,0,0,cv.width,cv.height);if(k>=c.cf&&label){x.fillStyle=it&&it.final?'#d32f2f':'#1f9d55';x.fillRect(0,0,cv.width,Math.round(cv.height*.13));x.fillStyle='#fff';x.font='700 '+Math.round(cv.height*.08)+'px system-ui,sans-serif';x.textBaseline='middle';x.fillText(label,cv.width*.03,cv.height*.066)}};
+ const name='CHS-wide-'+(it?it.ov.replace('.','-'):'clip');
+ if(!(window.MediaRecorder&&cv.captureStream)){drawF(Math.min(imgs.length-1,c.cf+1));dl(cv.toDataURL('image/jpeg',.9),name+'.jpg');return}
+ const st=cv.captureStream(30),types=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'],mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+ const rec=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:1500000}:{}),parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+ const done=new Promise(r=>rec.onstop=r);rec.start(200);umpMsg('Making the clip…');
+ for(let rep=0;rep<2;rep++)for(let k=0;k<imgs.length;k++){drawF(k);await new Promise(r=>setTimeout(r,140))}
+ drawF(Math.min(imgs.length-1,c.cf+1));await new Promise(r=>setTimeout(r,800));rec.stop();await done;
+ const blob=new Blob(parts,{type:(mt||'video/webm').split(';')[0]});dl(URL.createObjectURL(blob),name+(blob.type.includes('mp4')?'.mp4':'.webm'));umpMsg('Clip saved to Downloads.')}
+function dl(href,name){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();if(href.startsWith('blob:'))URL.revokeObjectURL(href)},4000)}
+// battery
+(function(){try{if(!navigator.getBattery)return;navigator.getBattery().then(b=>{let warned=1;const up=()=>{const pc=Math.round(b.level*100),el=$('ubat');if(el){el.textContent='🔋 '+pc+'%'+(b.charging?' ⚡':'');el.className='ubat'+(pc<=20&&!b.charging?' low':'')}
+  if(!b.charging&&LV){const lv=pc<=10?.1:pc<=20?.2:1;if(lv<warned){warned=lv;speak('Battery low. '+pc+' percent.');umpMsg('Battery is at '+pc+'%. Plug in a power bank.')}}};b.addEventListener('levelchange',up);b.addEventListener('chargingchange',up);up();setInterval(up,60000)})}catch(e){}})();
+
 function liveCall(r,n){const lv=LV;auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;lv.cool=performance.now()/1000+3;step(3);draw();
  const wide=$('vd').classList.contains('w'),rev=TUON&&closeCall();if(!rev)announce(wide);else reviewTone();
 const Tsnap=lv.T.slice();try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball)}catch(e){}
@@ -729,7 +814,7 @@ const Tsnap=lv.T.slice();try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball)}catch(e){}
  frame(Math.min(fr.length-1,cf));const d=c.toDataURL('image/jpeg',.85);$('rimg').src=d;
  const t=document.createElement('canvas');t.width=300;t.height=Math.round(300*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
  const he={img:t.toDataURL('image/jpeg',.8),v:rev?'Review: '+vt:vt,cls:rev?'':wide?'w':'n',at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};hist.unshift(he);drawHist();
- liveCall.last={fr,cf,pts,bl,w:lv.rc.width,h:lv.rc.height,rpts:r.pts,T:Tsnap,hit:{x:r.hit.x,y:r.hit.y},wide,he};if(rev){openTU(he);camSend()}}
+ liveCall.last={fr,cf,pts,bl,w:lv.rc.width,h:lv.rc.height,rpts:r.pts,T:Tsnap,hit:{x:r.hit.x,y:r.hit.y},wide,he};{const W0=lv.rc.width,H0=lv.rc.height;callMade(he,wide,rev,bl,()=>netRenderFrames(fr,cf,pts,bl,W0,H0))}if(rev){openTU(he);camSend()}}
 function overlay(x,cw,ch,bl,pts,label,wide){const lw=Math.max(2,cw/300);x.lineCap='round';
  ['a','b'].forEach(k=>{x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=lw+2;x.beginPath();x.moveTo(xAt(L[k],0)*cw,0);x.lineTo(xAt(L[k],1)*cw,ch);x.stroke();x.strokeStyle='#fff';x.lineWidth=lw;x.stroke()});
  x.setLineDash([lw*4,lw*2]);x.strokeStyle='#38bdf8';x.lineWidth=lw*.8;x.beginPath();x.moveTo(0,yAt(L.c,0)*ch);x.lineTo(cw,yAt(L.c,1)*ch);x.stroke();x.setLineDash([]);
@@ -746,6 +831,13 @@ $('lvs').addEventListener('click',liveStart);{const BL={yellow:'yellow tennis',r
  $('hwp').addEventListener('click',()=>hkPlay());$('tuw').addEventListener('click',()=>{ac();decideTU(true)});$('tun').addEventListener('click',()=>{ac();decideTU(false)});$('tup').addEventListener('click',()=>{if(!$('rpc').hidden)$('rpp').click();else{try{$('stg').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}})}
 {const m=location.hash.match(/tu=([a-z0-9]{6,20})/i);if(m){umpInit(m[1].toLowerCase())}else{let r=null,on=null;try{r=localStorage.getItem('wc-room');on=localStorage.getItem('wc-tuphone')}catch(e){}if(r&&on==='1')netConnect(r,'cam');netStatus()}}
 $('asb').addEventListener('click',autoSetup);$('asa').addEventListener('click',autoSetup);$('asc').addEventListener('click',()=>{$('asr').hidden=true});$('asu').addEventListener('click',()=>{if(AS_UNDO){L=AS_UNDO;AS_UNDO=null;keep();draw();$('asr').hidden=true}});
+$('ucp').addEventListener('click',()=>pauseToggle());$('ucn').addEventListener('click',nextOver);$('uch').addEventListener('click',highBallCall);$('uco').addEventListener('click',()=>{ac();overturn()});$('drsb').addEventListener('click',drsAsk);
+ $('mlop').addEventListener('click',()=>{LOG.over++;LOG.balls=0;logSave();logDraw()});$('mlom').addEventListener('click',()=>{LOG.over=Math.max(1,LOG.over-1);LOG.balls=0;logSave();logDraw()});
+ $('mlbw').addEventListener('input',e=>{LOG.bowler=e.target.value.slice(0,24);logSave()});$('mlsh').addEventListener('click',logShare);
+ $('mlpr').addEventListener('click',()=>{LOG.revPer=(LOG.revPer+1)%4;LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};logSave();logDraw();drsShow()});
+ $('mlin').addEventListener('click',()=>{if(!confirm('Start a new innings? Team reviews reset and the over goes back to 1.'))return;LOG.innings++;LOG.over=1;LOG.balls=0;LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};logSave();logDraw()});
+ $('mlnew').addEventListener('click',()=>{if(!confirm('Start a new match? This clears the match log on this phone.'))return;LOG.items=[];LOG.over=1;LOG.balls=0;LOG.innings=1;LOG.bowler='';LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};CLIPS.clear();CUR=null;logSave();logDraw();drsShow()});
+ $('mll').addEventListener('click',e=>{const b=e.target.closest('.mclip');if(b)saveClip(b.dataset.id)});logDraw();setInterval(drsShow,5000);
 $('snd').addEventListener('click',()=>{SND=!SND;try{localStorage.setItem('wc-snd',SND?'1':'0')}catch(e){}sndLbl();if(SND){ac();chime()}});sndLbl();$('auto').addEventListener('pointerdown',()=>ac());$('lvb').addEventListener('click',liveStop);
 
 new ResizeObserver(()=>applyZ()).observe(stg);
