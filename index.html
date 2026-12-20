@@ -15,6 +15,7 @@ button,label.btn{font:inherit;cursor:pointer}
 button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+#rimg:not([src]),#rimg:not([src])+p,#rpc[hidden],#rpa[hidden],#hwkw[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -144,7 +145,10 @@ details ol{margin:0 0 12px;padding-left:20px;color:#dbe3f7;font-size:15px}
 details li{margin:6px 0}
 </style>
  <div class="res" id="res" hidden>
-  <h2>Saved picture</h2>
+  <h2>Replay</h2>
+   <div id="hwkw" hidden style="margin-bottom:12px"><canvas id="hwk" width="960" height="600" style="width:100%;border-radius:14px;border:2px solid var(--gold);display:block;background:#0b1a3a" aria-label="Ball-tracking view of the last ball"></canvas>
+   <div class="acts" style="margin:8px 0 4px"><button class="btn" id="hwp" type="button">Replay ball tracking</button></div>
+   <p style="margin:2px 0 0;font-size:12.5px;color:var(--mute)">Drawn from the camera's track. The decision point at the crease is measured; the ball's height is drawn for illustration.</p></div>
   <canvas id="rpc" hidden style="width:100%;border-radius:14px;border:2px solid var(--gold);display:block;margin-bottom:10px" aria-label="Slow-motion replay of the last ball"></canvas><div class="acts" id="rpa" hidden style="margin:0 0 10px"><button class="btn" id="rpp" type="button">Play replay again</button></div><img id="rimg" alt="Replay frame with wide lines and the ball mark">
   <p>Press and hold the picture to save or share it.</p>
  </div>
@@ -225,12 +229,12 @@ let TU=null,TUON=true;try{TUON=localStorage.getItem('wc-tu')!=='0'}catch(e){}
 function closeCall(){if(!ball)return false;const xa=xAt(L.a,ball.y),xb=xAt(L.b,ball.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);return m2/gap<.1||!!(auto&&auto.ball===ball&&!auto.sure)}
 function reviewTone(){if(!SND)return;const a=ac();if(a){const t=a.currentTime+.02;[[784,0],[587,.35],[784,.7],[587,1.05]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}setTimeout(()=>speak('Close call. Third umpire review.'),1450)}
 function openTU(hiEntry){if(!ball)return;const app=($('vt').textContent==='Third umpire'&&TU&&TU.app)?TU.app:$('vt').textContent+' '+(($('vs').textContent.match(/\((\d+)%/)||[])[1]?'('+$('vs').textContent.match(/\((\d+)%/)[1]+'% from the line)':'');
- TU={ball,app:app.trim(),pending:true,final:null,hi:hiEntry||null};if(LV)LV.hold=true;$('tu').hidden=false;document.body.classList.add('tuon');$('tuapp').textContent='App says: '+TU.app;draw();
- try{(!$('rpc').hidden?$('rpc'):$('stg')).scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+ TU={ball,app:app.trim(),pending:true,final:null,hi:hiEntry||null};if(LV)LV.hold=true;$('tu').hidden=false;document.body.classList.add('tuon');$('tuapp').textContent='App says: '+TU.app;draw();try{hkRedraw()}catch(e){}
+ try{(!$('hwkw').hidden?$('hwkw'):!$('rpc').hidden?$('rpc'):$('stg')).scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function decideTU(wide){if(!TU)return;TU.final=wide;TU.pending=false;$('tu').hidden=true;document.body.classList.remove('tuon');
  if(TU.hi){TU.hi.v=(wide?'Wide':'Not wide')+' · 3rd umpire';TU.hi.cls=wide?'w':'n';drawHist()}draw();
  if(SND){speak(wide?'Third umpire. Wide ball.':'Third umpire. Not wide.');setTimeout(()=>{if(wide)siren();else chime()},1300)}
- if(LV){LV.hold=false;LV.cool=performance.now()/1000+2.5;LV.C=[];LV.T=[];LV.R=[]}}
+ if(LV){LV.hold=false;LV.cool=performance.now()/1000+2.5;LV.C=[];LV.T=[];LV.R=[]}try{hkRedraw()}catch(e){}}
 function pt(e){const p=ov.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=ov.getScreenCTM();if(!m)return{x:0,y:0};const q=p.matrixTransform(m.inverse());return{x:Math.min(1,Math.max(0,q.x/W)),y:Math.min(1,Math.max(0,q.y/H))}}
 function applyZ(){const r=stg.getBoundingClientRect(),mxx=r.width*(z-1),mxy=r.height*(z-1);tx=Math.min(0,Math.max(-mxx,tx));ty=Math.min(0,Math.max(-mxy,ty));zm.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';draw()}
 stg.addEventListener('pointerdown',e=>{if(!url)return;const h=e.target.closest&&e.target.closest('[data-h]');
@@ -282,7 +286,7 @@ function seekTo(t){return new Promise(res=>{let done=false;const f=()=>{if(done)
 function ln(p,q){return[{x:p.x,y:p.y},{x:q.x,y:q.y}]}
 async function run(){if(!url||url==='live'||busy||!vid.duration)return;vid.pause();busy='Reading the video…';stop=false;track=null;auto=null;ball=null;draw();
  try{const r=await detect();if(stop){busy=false;draw();return}busy=false;
-  if(r&&r.hit){auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
+  if(r&&r.hit){auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();try{hkShow(r.pts,r.hit,r.T,$('vd').classList.contains('w'),ball)}catch(e){}if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
   else{auto={fail:r&&r.msg||'Could not find the ball clearly. Step to the frame where the ball passes the batter and tap it.'};track=r&&r.pts&&r.pts.length?r.pts:null;$('mbadge').hidden=mode!=='mark'}
  }catch(e){busy=false;auto={fail:'Could not read this video automatically. Tap the ball by hand.'}}
  draw()}
@@ -374,7 +378,7 @@ async function detect(){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return
  busy='Finding the ball…';verdict();await new Promise(r=>setTimeout(r,0));
  const K=Math.min(25,F.length),bg=new Uint8Array(N),bg2=new Uint8Array(N),bg3=new Uint8Array(N),tmp=new Array(K),ix=[];for(let k=0;k<K;k++)ix.push(Math.floor(k*(F.length-1)/(K-1||1)));for(let p=0;p<N;p++){for(let k=0;k<K;k++)tmp[k]=F[ix[k]][p];tmp.sort((a,b)=>a-b);bg[p]=tmp[K>>1];for(let k=0;k<K;k++)tmp[k]=F2[ix[k]][p];tmp.sort((a,b)=>a-b);bg2[p]=tmp[K>>1];for(let k=0;k<K;k++)tmp[k]=F3[ix[k]][p];tmp.sort((a,b)=>a-b);bg3[p]=tmp[K>>1]}
  const C=[];for(let f=0;f<F.length;f++){const g=F[f],h=F2[f],y3=F3[f];C.push(blobs(G,mkDF(g,h,y3,bg,bg2,bg3),f))}
- return analyze(C,T,G,true)}
+ const res=analyze(C,T,G,true);if(res)res.T=T;return res}
 $('auto').addEventListener('click',()=>{if(url==='live')return;if(busy){stop=true;return}run()});
 const IS_APP=/WideCheckApp/.test(navigator.userAgent)||/[?#&]live/.test(location.href);
 let LV=null;
@@ -410,8 +414,82 @@ function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.string
  if(!r||!r.hit)return;const P=r.pts,sp=P.length>1?Math.hypot((P[P.length-1].x-P[0].x)*G.vw,(P[P.length-1].y-P[0].y)*G.vh)/Math.max(1,P[P.length-1].f-P[0].f):0;
  if(sp<4*(G.vw/1280))return;
  if(P.length<6)return;if((r.sure&&r.cf<=n-3&&r.cf>=n-14)||(!r.sure&&r.last<=n-8&&r.last>=n-16))liveCall(r,n)}
+
+// ---- Ball-tracking view (DRS-style) ----
+const HK={data:null,t0:0,raf:0};
+function hkState(){const b=HK.data&&HK.data.ball;if(TU&&b&&TU.ball===b){if(TU.pending)return'review';if(TU.final!=null)return TU.final?'wide':'ok'}return HK.data&&HK.data.wide?'wide':'ok'}
+function hkBuild(pts,hit,T){
+ if(!pts||pts.length<3||!hit)return null;
+ const lat=p=>{const xa=xAt(L.a,p.y),xb=xAt(L.b,p.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb);return(p.x-(lo+hi)/2)/Math.max(1e-6,(hi-lo)/2)};
+ const XW=.86,ZC=20.12-1.22,V=21;
+ const crossT=(()=>{const side=p=>p.y-yAt(L.c,p.x);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],da=side(a),db=side(b);if(da*db<=0&&da!==db){const r=da/(da-db);return T[a.f]+(T[b.f]-T[a.f])*r}}
+  let bi=0,bd=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p.x-hit.x,p.y-hit.y);if(d<bd){bd=d;bi=i}});return T[pts[bi].f]})();
+ let P=pts.filter(p=>T[p.f]!=null&&T[p.f]<=crossT+1e-6).map(p=>({X:lat(p)*XW,Z:ZC-(crossT-T[p.f])*V,t:T[p.f],y:p.y}));
+ P=P.filter(p=>p.Z>ZC-17.6);
+ const Xc=lat(hit)*XW;P.push({X:Xc,Z:ZC,t:crossT,y:hit.y});
+ if(P.length<3)return null;
+ // smooth sideways wobble
+ P=P.map((p,i)=>{if(i===P.length-1)return p;let s=0,n=0;for(let k=Math.max(0,i-1);k<=Math.min(P.length-2,i+1);k++){s+=P[k].X;n++}return{...p,X:s/n}});
+ // bounce = sharpest turn in the image track
+ let bk=-1,bt=0;for(let i=1;i<P.length-1;i++){const v1=(P[i].y-P[i-1].y)/Math.max(1e-3,P[i].t-P[i-1].t),v2=(P[i+1].y-P[i].y)/Math.max(1e-3,P[i+1].t-P[i].t),turn=v1-v2;if(turn>bt){bt=turn;bk=i}}
+ let Zb=bk>0&&bt>.15?P[bk].Z:ZC+0.5;if(Zb>ZC-0.4&&Zb<ZC+0.4)Zb=ZC-0.4;
+ const Zr=Math.min(P[0].Z,ZC-12);
+ // heights are for the picture only
+ const H=Z=>Z<=Zb?Math.max(.04,2.0*(Zb-Z)/Math.max(.5,Zb-Zr)):Math.min(.95,.04+.7*(Z-Zb)/Math.max(.5,ZC-Zb));
+ if(P[0].Z>Zr+.3)P.unshift({X:P[0].X,Z:Zr,t:P[0].t-(P[0].Z-Zr)/V});
+ const path=P.map(p=>({X:p.X,Z:p.Z,Y:H(p.Z)}));
+ const pos=lat(hit),out=Math.abs(pos)>1,cm=Math.round(Math.abs(Math.abs(pos)-1)*XW*100);
+ return{path,Zb:Zb<ZC?Zb:null,Xb:Zb<ZC?(()=>{let best=path[0];path.forEach(p=>{if(Math.abs(p.Z-Zb)<Math.abs(best.Z-Zb))best=p});return best.X})():0,Xc,ZC,XW,pos,out,cm,side:pos<0?'left':'right'}}
+function hkShow(pts,hit,T,wide,ball){const d=hkBuild(pts,hit,T);const w=$('hwkw');if(!d){w.hidden=true;HK.data=null;return}
+ d.wide=wide;d.ball=ball;HK.data=d;w.hidden=false;$('res').hidden=false;hkPlay()}
+function hkPlay(){if(!HK.data)return;cancelAnimationFrame(HK.raf);HK.t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-HK.t0)/1700);hkDraw(k);if(k<1)HK.raf=requestAnimationFrame(step)};step()}
+function hkRedraw(){if(HK.data)hkDraw(1)}
+function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height,d=HK.data,ZC=d.ZC,ZS=ZC+1.22;
+ const cam={x:0,y:3.4,z:ZC-11.5},tg={x:0,y:.15,z:ZC+.3};let fx=tg.x-cam.x,fy=tg.y-cam.y,fz=tg.z-cam.z;const fl=Math.hypot(fx,fy,fz);fx/=fl;fy/=fl;fz/=fl;
+ let rx=fz,ry=0,rz=-fx;const rl=Math.hypot(rx,rz);rx/=rl;rz/=rl;const ux=-(ry*fz-rz*fy),uy=-(rz*fx-rx*fz),uz=-(rx*fy-ry*fx),F=W*1.25;
+ const P=(X,Y,Z)=>{const dx=X-cam.x,dy=Y-cam.y,dz=Z-cam.z,xc=dx*rx+dy*ry+dz*rz,yc=dx*ux+dy*uy+dz*uz,zc=dx*fx+dy*fy+dz*fz;return[W/2+F*xc/zc,H*.42-F*yc/zc,zc]};
+ const poly=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1],p[2]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.fillStyle=fill;x.fill()};
+ const quad=(X0,X1,Z0,Z1,fill)=>{const zn=cam.z+.8;if(Z1<=zn)return;Z0=Math.max(Z0,zn);poly([[X0,0,Z0],[X1,0,Z0],[X1,0,Z1],[X0,0,Z1]],fill)};
+ x.clearRect(0,0,W,H);
+ const sky=x.createLinearGradient(0,0,0,H*.3);sky.addColorStop(0,'#0b1a3a');sky.addColorStop(1,'#16305e');x.fillStyle=sky;x.fillRect(0,0,W,H);
+ quad(-40,40,ZC-24,ZC+60,'#2f6b3a');
+ for(let i=-6;i<6;i++)quad(i*3,i*3+1.5,ZC-24,ZC+60,'rgba(255,255,255,.035)');
+ quad(-1.52,1.52,ZC-19.5,ZC+3.5,'#c9b07a');
+ quad(-1.52,1.52,ZC-19.5,ZC+3.5,'rgba(0,0,0,.04)');
+ const st=d.out?(d.side==='left'?-1:1):0,red='rgba(229,57,53,',grn='rgba(34,197,94,',state=hkState(),done=prog>=1;
+ // wide zones (outside the lines) at the batter's end
+ if(done&&state!=='review'){quad(-1.52,-d.XW,ZC-1.2,ZS,state==='wide'&&d.side==='left'?red+'.30)':'rgba(255,255,255,.06)');quad(d.XW,1.52,ZC-1.2,ZS,state==='wide'&&d.side==='right'?red+'.30)':'rgba(255,255,255,.06)');if(state==='ok')quad(-d.XW,d.XW,ZC-.06,ZC+.06,grn+'.55)')}
+ // creases
+ quad(-1.6,1.6,ZC-.03,ZC+.03,'#f5f5f5');quad(-1.6,1.6,ZC-17.68-.03,ZC-17.68+.03,'#f5f5f5');
+
+ // your tape: wide lines beside the stumps, plus the app's extension to the crease
+ for(const s of[-1,1]){quad(s*d.XW-.03,s*d.XW+.03,ZS-1.0,ZS,'#ffffff');for(let z=ZS-1.0;z>ZC-1.0;z-=.24)quad(s*d.XW-.012,s*d.XW+.012,z-.12,z,'rgba(255,255,255,.55)')}
+ // stumps
+ for(const sx of[-.115,0,.115]){const a=P(sx-.02,0,ZS),b=P(sx+.02,.71,ZS);x.fillStyle='#f3efe4';x.fillRect(a[0],b[1],Math.max(2,b[0]-a[0]),a[1]-b[1])}
+ {const a=P(-.13,.72,ZS),b=P(.13,.74,ZS);x.fillStyle='#f3efe4';x.fillRect(a[0],b[1],b[0]-a[0],Math.max(2,a[1]-b[1]))}
+ // ball path
+ const pts=d.path.filter(p=>p.Z>ZC-10.5),n=pts.length;if(n<2)return;const L=Math.max(1,Math.floor(prog*(n-1)*1000)/1000);
+ const at=k=>{const i=Math.min(n-2,Math.floor(k)),r=k-i,a=pts[i],b=pts[i+1];return{X:a.X+(b.X-a.X)*r,Y:a.Y+(b.Y-a.Y)*r,Z:a.Z+(b.Z-a.Z)*r}};
+ const seg=[];for(let k=0;k<=L*(n-1)+1e-9;k+=.25)seg.push(at(Math.min(k,n-1-1e-6)));seg.push(at(Math.min(L*(n-1),n-1-1e-6)));
+ x.lineCap='round';x.lineJoin='round';
+ x.beginPath();seg.filter(p=>p.Z>cam.z+1).forEach((p,i)=>{const q=P(p.X,0,p.Z);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=W/80;x.stroke();
+ for(const pass of[0,1])for(let i=1;i<seg.length;i++){const a=P(seg[i-1].X,seg[i-1].Y,seg[i-1].Z),b=P(seg[i].X,seg[i].Y,seg[i].Z);if(a[2]<.3||b[2]<.3)continue;const w=Math.min(W/25,Math.max(3,F*.07/b[2]));x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.strokeStyle=pass?'#e53935':'#7a1010';x.lineWidth=pass?w:w+4;x.stroke()}
+ {const g=x.createLinearGradient(0,0,0,0)}
+ if(d.Zb!=null&&seg.length&&seg[seg.length-1].Z>=d.Zb){const q=P(d.Xb,0,d.Zb),r=Math.max(6,F*.12/q[2]);x.beginPath();x.ellipse(q[0],q[1],r*1.6,r*.55,0,0,7);x.fillStyle='rgba(255,255,255,.85)';x.fill();x.strokeStyle='#e53935';x.lineWidth=2;x.stroke()}
+ if(done){const last=pts[n-1],q=P(last.X,last.Y,last.Z),g=P(last.X,0,last.Z),r=Math.max(9,F*.09/q[2]);
+  x.beginPath();x.ellipse(g[0],g[1],r*1.8,r*.6,0,0,7);x.strokeStyle=state==='review'?'#f5be28':state==='wide'?'#ff5a52':'#3ee07a';x.lineWidth=4;x.stroke();
+  x.beginPath();x.arc(q[0],q[1],r,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+  x.setLineDash([6,5]);x.beginPath();x.moveTo(q[0],q[1]+r);x.lineTo(g[0],g[1]);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.stroke();x.setLineDash([])}
+ // banner
+ const bh=Math.round(H*.17);x.fillStyle='rgba(6,12,30,.78)';x.fillRect(0,0,W,bh);x.fillStyle='#f5be28';x.fillRect(0,bh,W,4);
+ x.font='700 '+Math.round(bh*.24)+'px system-ui,sans-serif';x.fillStyle='#f5be28';x.textBaseline='middle';x.fillText('BALL TRACKING',W*.035,bh*.32);
+ if(done){const t=state==='review'?'THIRD UMPIRE':state==='wide'?'WIDE':'NOT WIDE',col=state==='review'?'#f5be28':state==='wide'?'#e53935':'#1f9d55';
+  x.font='800 '+Math.round(bh*.5)+'px system-ui,sans-serif';const tw=x.measureText(t).width;x.fillStyle=col;x.fillRect(W*.965-tw-W*.04,bh*.14,tw+W*.04,bh*.72);x.fillStyle='#fff';x.fillText(t,W*.965-tw-W*.02,bh*.52);
+  x.font='600 '+Math.round(bh*.22)+'px system-ui,sans-serif';x.fillStyle='#dbe3f7';x.fillText(state==='review'?'Close call: waiting for the decision':d.out?'About '+d.cm+' cm outside the '+d.side+' line':'About '+d.cm+' cm inside the line',W*.035,bh*.7)}}
+
 function liveCall(r,n){const lv=LV;auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;lv.cool=performance.now()/1000+3;step(3);draw();
  const wide=$('vd').classList.contains('w'),rev=TUON&&closeCall();if(!rev)announce(wide);else reviewTone();
+try{hkShow(r.pts,r.hit,lv.T.slice(),wide,auto.ball)}catch(e){}
  const f0=Math.max(0,r.pts[0].f-4),f1=Math.min(n-1,r.cf+8),fr=lv.R.slice(f0,f1+1),cf=r.cf-f0,pts=r.pts.map(p=>({x:p.x,y:p.y,f:p.f-f0})),bl=auto.ball,vt=$('vt').textContent;
  lv.C=[];lv.T=[];lv.R=[];
  const c=$('rpc');c.width=lv.rc.width;c.height=lv.rc.height;c.hidden=false;$('rpa').hidden=false;$('res').hidden=false;
@@ -431,7 +509,7 @@ function overlay(x,cw,ch,bl,pts,label,wide){const lw=Math.max(2,cw/300);x.lineCa
  if(label){const bh=Math.round(ch*.13),fs=Math.round(bh*.6);x.fillStyle=wide?'#c62f28':'#15803d';x.fillRect(0,0,Math.min(cw,fs*5.4),bh);x.fillStyle='#fff';x.font='800 '+fs+'px Inter, sans-serif';x.textBaseline='middle';x.fillText(label.toUpperCase(),fs*.35,bh/2)}}
 $('lvs').addEventListener('click',liveStart);{const BL={yellow:'yellow tennis',red:'red',any:'any colour'},nx={yellow:'red',red:'any',any:'yellow'},lb=()=>{$('bcol').textContent='Ball: '+BL[BALL]};lb();$('bcol').addEventListener('click',()=>{BALL=nx[BALL]||'red';try{localStorage.setItem('wc-ball',BALL)}catch(e){}lb();if(LV)LV.bg=null})}{const tl=()=>{$('tuo').textContent='Close calls to 3rd umpire: '+(TUON?'on':'off');$('tuo').setAttribute('aria-pressed',TUON)};tl();$('tuo').addEventListener('click',()=>{TUON=!TUON;try{localStorage.setItem('wc-tu',TUON?'1':'0')}catch(e){}tl()});
  $('tur').addEventListener('click',()=>{if(!ball){return}ac();openTU(TU&&TU.ball===ball?TU.hi:(LV&&hist[0]?hist[0]:null))});
- $('tuw').addEventListener('click',()=>{ac();decideTU(true)});$('tun').addEventListener('click',()=>{ac();decideTU(false)});$('tup').addEventListener('click',()=>{if(!$('rpc').hidden)$('rpp').click();else{try{$('stg').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}})}
+ $('hwp').addEventListener('click',()=>hkPlay());$('tuw').addEventListener('click',()=>{ac();decideTU(true)});$('tun').addEventListener('click',()=>{ac();decideTU(false)});$('tup').addEventListener('click',()=>{if(!$('rpc').hidden)$('rpp').click();else{try{$('stg').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}})}
 $('snd').addEventListener('click',()=>{SND=!SND;try{localStorage.setItem('wc-snd',SND?'1':'0')}catch(e){}sndLbl();if(SND){ac();chime()}});sndLbl();$('auto').addEventListener('pointerdown',()=>ac());$('lvb').addEventListener('click',liveStop);
 
 new ResizeObserver(()=>applyZ()).observe(stg);
