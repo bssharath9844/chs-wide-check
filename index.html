@@ -16,6 +16,7 @@ button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
 #rimg:not([src]),#rimg:not([src])+p,#rpc[hidden],#rpa[hidden],#hwkw[hidden]{display:none!important}
+.lverr{margin:12px auto 0;max-width:520px;background:#3b0d0d;border:2px solid #e53935;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;text-align:left}.lverr[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
    </div>
   </div>
  </div>
+ <p class="lverr" id="lverr" role="alert" hidden></p>
 
 <style>
 .ctl{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -391,11 +393,23 @@ function chime(){const a=ac();if(!a)return;const t=a.currentTime+.02;[[660,0],[8
 function announce(wide){if(!SND)return;if(wide){siren();setTimeout(()=>speak('Wide ball'),1950)}else{chime();setTimeout(()=>speak('Not wide'),500)}}
 function sndLbl(){const b=$('snd');if(b){b.textContent='Sound: '+(SND?'on':'off');b.setAttribute('aria-pressed',SND)}}
 function beep(w){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=beep.a||(beep.a=new A()),o=a.createOscillator(),g=a.createGain();o.frequency.value=w?520:880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(e){}}
-async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.Android){navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(LV&&document.visibilityState==='visible'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{})})}}catch(e){}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){auto={fail:'The camera cannot be opened here. Use the Wide Check Android app.'};draw();return}
- let st;try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}})}catch(e){auto={fail:/WideCheckApp/.test(navigator.userAgent)?'Camera permission was not given. Allow the camera for Wide Check in the phone settings, then try again.':'The camera could not start here. Allow the camera when asked, or use the Wide Check Android app.'};draw();return}
+async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.Android){navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(LV&&document.visibilityState==='visible'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{window.__wl=w}).catch(()=>{})})}}catch(e){}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){lvErr('NoAPI');return}
+ lvErr(null);$('lvs').textContent='Opening camera…';
+ let st,err=null;const tries=[{audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}},{audio:false,video:{facingMode:'environment'}},{audio:false,video:true}];
+ for(const c of tries){try{st=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))break}}
+ $('lvs').textContent='Live camera';
+ if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
  LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop()}
+function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
+ const app=/WideCheckApp/.test(navigator.userAgent);let m;
+ if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
+ else if(code==='NotReadableError'||code==='AbortError')m='Another app is using the camera. Close other camera or video-call apps, then tap Live camera again.';
+ else if(code==='NotFoundError'||code==='OverconstrainedError')m='No camera was found. Restart the phone and try again.';
+ else if(code==='NoAPI')m='This browser cannot open the camera. Open the page in Google Chrome: bssharath9844.github.io/chs-wide-check';
+ else m='The camera could not start ('+code+'). Close other camera apps, reload the page and try again.';
+ b.textContent=m;b.hidden=false;try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}auto={fail:m};draw()}
 function liveStop(){if(!LV)return;try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
 function loop(){if(!LV)return;const cb=(n,md)=>{if(LV){let t=null;if(md){if(md.mediaTime>0)t=md.mediaTime;else if(md.captureTime>0)t=md.captureTime/1000}LV.ft=t}try{tick()}catch(e){}loop()};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb);else requestAnimationFrame(cb)}
 function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.stringify([L.a,L.b,L.c,vid.videoWidth,vid.videoHeight]);
