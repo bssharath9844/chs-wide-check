@@ -205,9 +205,9 @@ details li{margin:6px 0}
  </details>
 </main>
 
-<div class="pair" id="pair" hidden role="dialog" aria-label="Connect the third umpire phone">
- <h3>Third umpire phone</h3>
- <p>On the third umpire's phone, open this link (or scan the code). Keep both phones on mobile data. Close calls will appear on that phone.</p>
+<div class="pair" id="pair" hidden role="dialog" aria-label="Connect the umpire phones">
+ <h3>Umpire phones</h3>
+ <p>On the on-field umpire's phone and/or the third umpire's phone, open this link (or scan the code) in Chrome. Keep the phones on mobile data. The on-field umpire gets every call and the buttons; the third umpire gets the close calls.</p>
  <div class="pqr" id="pqr"></div>
  <p class="pcode">Code: <b id="pcode"></b></p>
  <p class="plink" id="plink"></p>
@@ -216,10 +216,18 @@ details li{margin:6px 0}
  <div class="acts"><button class="btn" id="pnew" type="button">New code</button><button class="btn" id="poff" type="button">Turn off</button></div>
 </div>
 <div id="ump" hidden>
- <div class="uhd"><span class="tub">3RD UMPIRE</span><b>CHS Cup Wide Check</b></div>
+ <div class="uhd"><span class="tub" id="utub">UMPIRE</span><b>CHS Cup Wide Check</b></div>
  <p class="ust" id="ust">Connecting…</p><p class="uroom">Code <span id="uroom"></span></p>
- <button class="btn pri" id="ustart" type="button">Tap to start (turns on sound)</button>
- <div id="uwait"><div class="uw1">Waiting for close calls</div><p>Only close wide calls come here. Keep this screen open.</p><h3>Decisions</h3><ul id="uhist"></ul></div>
+ <div id="urole"><p class="urq">Who is using this phone?</p><button class="btn pri ubig2" id="ufstart" type="button">On-field umpire<small>Every call, loud, with the buttons</small></button><button class="btn ubig2" id="ustart" type="button">Third umpire<small>Only close calls, with the replay</small></button></div>
+ <div id="ufield" hidden>
+  <div class="ufst" id="ufst">Waiting for the camera phone…</div>
+  <div class="ucall" id="ucall"><div class="ucv" id="ucv">No calls yet</div><div class="ucs" id="ucs">Calls from the camera appear here, with sound.</div></div>
+  <div class="ufb"><button class="btn" id="rov" type="button">Overturn</button><button class="btn" id="rhb" type="button">High ball</button><button class="btn" id="rpz" type="button">Pause</button><button class="btn" id="rnx" type="button">Next over</button></div>
+  <p class="ufmsg" id="ufmsg" hidden></p>
+  <h3>Calls</h3><ul id="ufh"></ul>
+  <button class="btn ufsw" id="ufsw" type="button">Switch to third umpire</button>
+ </div>
+ <div id="uwait" hidden><div class="uw1">Waiting for close calls</div><p>Only close wide calls come here. Keep this screen open.</p><h3>Decisions</h3><ul id="uhist"></ul></div>
  <div id="urev" hidden>
   <div class="ubig">CLOSE CALL: REVIEW</div>
   <p id="uapp" class="uapp"></p>
@@ -239,7 +247,13 @@ details li{margin:6px 0}
 .pqr{display:flex;justify-content:center;margin:10px 0}.pqr img{background:#fff;border-radius:10px;padding:6px}.pcode b{font-size:22px;letter-spacing:.12em;color:var(--gold)}.plink{word-break:break-all;font-size:13px!important;color:var(--mute)!important}.pst{font-weight:700;color:#7dd3a0!important}
 body.umpmode>*:not(#ump):not(script):not(style){display:none!important}#ump{padding:16px;max-width:760px;margin:0 auto}#ump[hidden]{display:none}
 .uhd{display:flex;align-items:center;gap:10px;font-size:20px;margin:6px 0 4px}.ust{margin:6px 0;color:var(--mute)}.ust.ok{color:#7dd3a0;font-weight:700}.uroom{margin:0 0 10px;color:var(--mute);font-size:13px}
-.uw1{font-size:26px;font-weight:800;margin:28px 0 6px}#uwait p{color:var(--mute)}#uhist{list-style:none;padding:0}#uhist li{padding:10px 12px;border-radius:10px;margin:6px 0;font-weight:700;background:#16224d}#uhist li.w{border-left:6px solid #d32f2f}#uhist li.n{border-left:6px solid #1f9d55}#uhist span{float:right;color:var(--mute);font-weight:400}
+.uw1{font-size:26px;font-weight:800;margin:28px 0 6px}#uwait[hidden],#ufield[hidden],#urole[hidden]{display:none!important}
+.urq{font-size:18px;font-weight:700;margin:18px 0 10px}.ubig2{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:10px 0;padding:16px 18px;font-size:22px;text-align:left}.ubig2 small{font-size:14px;font-weight:500;opacity:.85;margin-top:4px}
+.ufst{margin:8px 0 10px;padding:10px 14px;border-radius:12px;background:#16224d;font-weight:800;font-size:18px}.ufst.pz{background:#7c4a03}.ufst.tr{background:#3b3b52}
+.ucall{border-radius:18px;padding:22px 18px;margin:8px 0 12px;background:#16224d;border:3px solid #2b3a6b;text-align:center}.ucv{font-size:44px;font-weight:900;letter-spacing:.02em}.ucs{margin-top:6px;color:#dbe3f7;font-size:16px}
+.ucall.w{background:#b42318;border-color:#ff6b5f}.ucall.n{background:#13723f;border-color:#3ee07a}.ucall.r{background:#8a6400;border-color:#f5be28}
+.ufb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ufb .btn{font-size:20px;padding:18px 10px;justify-content:center}.ufmsg{margin:10px 0;color:#fcd34d;font-weight:700}.ufmsg[hidden]{display:none}
+#ufh{list-style:none;padding:0}#ufh li{padding:10px 12px;border-radius:10px;margin:6px 0;font-weight:700;background:#16224d}#ufh li.w{border-left:6px solid #d32f2f}#ufh li.n{border-left:6px solid #1f9d55}#ufh li.r{border-left:6px solid #f5be28}#ufh span{float:right;color:var(--mute);font-weight:400}.ufsw{margin-top:16px;font-size:14px}#uwait p{color:var(--mute)}#uhist{list-style:none;padding:0}#uhist li{padding:10px 12px;border-radius:10px;margin:6px 0;font-weight:700;background:#16224d}#uhist li.w{border-left:6px solid #d32f2f}#uhist li.n{border-left:6px solid #1f9d55}#uhist span{float:right;color:var(--mute);font-weight:400}
 .ubig{font-size:24px;font-weight:800;color:var(--gold);margin:10px 0 2px}.uapp{color:#dbe3f7;margin:2px 0 10px}#urc{width:100%;border-radius:14px;border:2px solid var(--gold);display:block;background:#000}
 #usl{width:100%;margin:10px 0}.urow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.urow span{color:var(--mute);font-weight:700}#uspd .on{background:var(--gold);color:#0b1230}.ufr,.uload{color:var(--mute);font-size:13px;margin:4px 0}#uhk{margin:12px 0}
 .udone{font-size:22px;font-weight:800;text-align:center;padding:16px;border-radius:14px;margin:12px 0}.udone.w{background:#d32f2f}.udone.n{background:#1f9d55}
@@ -306,7 +320,7 @@ function highBall(pts,hit,T,cf){try{if(!pts||!hit||!vid.videoWidth)return false;
  const yTop=yc-(1.0/1.72)*gpx/vh,tc=T[cf]!=null?T[cf]:null;if(tc==null)return false;
  return pts.some(p=>T[p.f]!=null&&T[p.f]>=tc-0.02&&T[p.f]<=tc+0.3&&p.y<yTop)}catch(e){return false}}
 function closeCall(){if(!ball)return false;const xa=xAt(L.a,ball.y),xb=xAt(L.b,ball.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);return m2/gap<.1||!!(auto&&auto.ball===ball&&(!auto.sure||auto.high))}
-function reviewTone(){if(!SND)return;const a=ac();if(a){const t=a.currentTime+.02;[[784,0],[587,.35],[784,.7],[587,1.05]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}setTimeout(()=>speak('Close call. Third umpire review.'),1450)}
+function reviewTone(quiet){if(!SND)return;const a=ac();if(a){const t=a.currentTime+.02;[[784,0],[587,.35],[784,.7],[587,1.05]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}if(!quiet)setTimeout(()=>speak('Close call. Third umpire review.'),1450)}
 function openTU(hiEntry){if(!ball)return;const app=($('vt').textContent==='Third umpire'&&TU&&TU.app)?TU.app:$('vt').textContent+' '+(($('vs').textContent.match(/\((\d+)%/)||[])[1]?'('+$('vs').textContent.match(/\((\d+)%/)[1]+'% from the line)':'');
  TU={ball,app:app.trim()+(auto&&auto.ball===ball&&auto.high?' · Ball may be above the stumps':''),pending:true,final:null,hi:hiEntry||null};if(LV)LV.hold=true;$('tu').hidden=false;document.body.classList.add('tuon');$('tuapp').textContent='App says: '+TU.app;draw();try{hkRedraw()}catch(e){}
  try{(!$('hwkw').hidden?$('hwkw'):!$('rpc').hidden?$('rpc'):$('stg')).scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
@@ -820,7 +834,8 @@ function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height
 
 
 // ---- Third umpire on a second phone (via a free internet relay) ----
-const NET={cli:null,room:null,role:null,seen:0,ok:false,brokers:null,REV:{},cur:null,hist:[],timer:0};
+const NET={cli:null,room:null,role:null,seen:0,ok:false,brokers:null,REV:{},cur:null,hist:[],timer:0,seenRole:{},st:null,calls:[]};
+let UROLE=null;
 function netBrokers(){try{const o=localStorage.getItem('wc-broker');if(o)return o.split(',')}catch(e){}return['wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081']}
 function netLib(){return new Promise((res,rej)=>{if(window.mqtt)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
 function netTopic(t){return'chswc1/'+NET.room+'/'+t}
@@ -831,28 +846,37 @@ async function netConnect(room,role){netStop();NET.room=room;NET.role=role;NET.o
  const tryOne=()=>{if(NET.room!==room)return;const url=list[i%list.length];i++;
   const c=mqtt.connect(url,{clientId:'wc'+role+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:0,connectTimeout:8000,keepalive:20});
   let done=false;const fail=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}if(NET.cli===c)NET.cli=null;NET.ok=false;netStatus();if(NET.room===room)setTimeout(tryOne,2500)};
-  c.on('connect',()=>{NET.cli=c;NET.ok=true;NET.err=null;c.subscribe(role==='cam'?[netTopic('dec/+'),netTopic('hello')]:[netTopic('rev/+/m'),netTopic('rev/+/f'),netTopic('ping'),netTopic('dec/+')],{qos:1});netStatus();netBeat()});
+  c.on('connect',()=>{NET.cli=c;NET.ok=true;NET.err=null;c.subscribe(role==='cam'?[netTopic('dec/+'),netTopic('hello'),netTopic('cmd')]:[netTopic('rev/+/m'),netTopic('rev/+/f'),netTopic('ping'),netTopic('dec/+'),netTopic('call'),netTopic('st')],{qos:1});netStatus();netBeat()});
   c.on('message',(t,m)=>{try{netMsg(t,JSON.parse(String(m)))}catch(e){}});
   c.on('error',fail);c.on('close',fail);c.on('offline',fail)};
  tryOne();clearInterval(NET.timer);NET.timer=setInterval(netBeat,5000)}
 function netStop(){clearInterval(NET.timer);const c=NET.cli;NET.cli=null;NET.ok=false;NET.room=null;if(c)try{c.end(true)}catch(e){}}
-function netBeat(){netPub(NET.role==='cam'?'ping':'hello',{t:Date.now()});netStatus()}
+function netBeat(){netPub(NET.role==='cam'?'ping':'hello',NET.role==='cam'?Object.assign({t:Date.now()},netState()):{t:Date.now(),role:UROLE||'none'});netStatus()}
+function netState(){let tr=false;try{tr=isTrial()}catch(e){}return{over:LOG.over,ball:Math.min(6,LOG.balls+1),bw:LOG.bowler||'',paused:!!(LV&&LV.paused),live:!!LV,trial:tr,tu:Date.now()-(NET.seenRole.tu||0)<16000}}
+function netSt(){if(NET.role!=='cam'||!NET.ok)return;clearTimeout(netSt.t);netSt.t=setTimeout(()=>netPub('st',netState()),150)}
+function netCall(o){if(NET.role==='cam'&&NET.ok)netPub('call',o)}
 function netMsg(t,m){const p=t.split('/');const kind=p[2];
  if(NET.role==='cam'){
-  if(kind==='hello'){NET.seen=Date.now();netStatus()}
+  if(kind==='hello'){NET.seen=Date.now();NET.seenRole[m.role||'tu']=Date.now();netStatus()}
+  if(kind==='cmd'){NET.seen=Date.now();remoteCmd(m)}
   if(kind==='dec'){NET.seen=Date.now();const id=p[3];if(TU&&TU.netId===id&&TU.pending&&m.by==='ump'){TU.byRemote=true;decideTU(!!m.wide)}}
  }else{
-  if(kind==='ping'){NET.seen=Date.now();umpStatus()}
+  if(kind==='ping'||kind==='st'){NET.seen=Date.now();NET.st=m;umpStatus();fieldState()}
+  if(kind==='call'){fieldCall(m)}
   if(kind==='rev'){const id=p[3],R=NET.REV[id]||(NET.REV[id]={meta:null,fr:[]});if(p[4]==='m'){R.meta=m;umpShow(id)}else{R.fr[m.k]=m.d;if(NET.cur===id)umpFrames()}}
   if(kind==='dec'&&m.by==='cam'){const id=p[3];if(NET.cur===id&&!NET.REV[id].done)umpDone(id,!!m.wide,'Decided on the camera phone')}
  }}
-function netStatus(){const b=$('tup2');if(b){const on=NET.role==='cam'&&NET.room;b.textContent='3rd umpire phone: '+(!on?'off':!NET.ok?'connecting…':Date.now()-NET.seen<16000?'connected ✓':'waiting');b.setAttribute('aria-pressed',!!on)}
- const s=$('pairst');if(s)s.textContent=!NET.room?'':NET.err?NET.err:!NET.ok?'Connecting to the internet relay…':Date.now()-NET.seen<16000?'Third umpire phone connected ✓':'Waiting for the third umpire to open the link…'}
+function netStatus(){const b=$('tup2');const sr=k=>Date.now()-(NET.seenRole[k]||0)<16000,who=[sr('field')?'umpire ✓':'',sr('tu')?'3rd umpire ✓':''].filter(Boolean).join(' · ');if(b){const on=NET.role==='cam'&&NET.room;b.textContent='Umpire phones: '+(!on?'off':!NET.ok?'connecting…':who||'waiting');b.setAttribute('aria-pressed',!!on)}
+ const s=$('pairst');if(s)s.textContent=!NET.room?'':NET.err?NET.err:!NET.ok?'Connecting to the internet relay…':(()=>{const sr=k=>Date.now()-(NET.seenRole[k]||0)<16000,w=[sr('field')?'On-field umpire phone connected ✓':'',sr('tu')?'Third umpire phone connected ✓':''].filter(Boolean).join(' · ');return w||'Waiting for an umpire to open the link…'})()}
 function netLink(){return location.origin+location.pathname+'#tu='+NET.room}
 function netNewRoom(){const a='abcdefghjkmnpqrstuvwxyz23456789';let r='';const u=new Uint32Array(10);crypto.getRandomValues(u);u.forEach(v=>r+=a[v%a.length]);return r}
 function pairOpen(){$('pair').hidden=false;$('pcode').textContent=NET.room?NET.room.toUpperCase().replace(/(.{5})/,'$1 '):'';$('plink').textContent=NET.room?netLink():'';netStatus();
  const q=$('pqr');q.innerHTML='';if(NET.room){const mk=()=>{try{const qr=qrcode(0,'M');qr.addData(netLink());qr.make();const im=new Image();im.alt='QR code for the third umpire link';im.src=qr.createDataURL(6,2);im.style.width='200px';im.style.height='200px';q.innerHTML='';q.appendChild(im)}catch(e){}};if(window.qrcode)mk();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=mk;document.head.appendChild(s)}}
  try{$('pair').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
+// camera phone: buttons pressed on the on-field umpire's phone
+function remoteCmd(m){const c=m&&m.c;const say=t=>{try{umpMsg('Umpire phone: '+t)}catch(e){}};
+ if(c==='overturn'){overturn();say('Overturn')}else if(c==='high'){highBallCall();say('High ball')}else if(c==='pause'){if(LV&&!LV.paused)pauseToggle(true);say('Pause')}else if(c==='resume'){if(LV&&LV.paused)pauseToggle(false);say('Resume')}else if(c==='next'){nextOver();say('Next over')}else if(c==='bowler'&&m.n){LOG.bowler=String(m.n).slice(0,40);logSave();logDraw();umpBar()}
+ netSt()}
 // camera phone: send a close call to the umpire phone
 function netSendReview(rv){if(!(NET.role==='cam'&&NET.room&&NET.ok))return null;const id=Date.now().toString(36);
  const L2=JSON.parse(JSON.stringify(L));
@@ -865,7 +889,10 @@ function netRenderFrames(fr,cf,pts,bl,w,h){const out=[],c=document.createElement
 // ---- umpire phone screen ----
 const UMP={i:0,play:true,spd:4,t:0,imgs:[]};
 function umpInit(room){document.body.classList.add('umpmode');$('ump').hidden=false;$('uroom').textContent=room.toUpperCase();
- $('ustart').onclick=()=>{ac();$('ustart').hidden=true;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){};if(SND)chime()};
+ const go=role=>{ac();UROLE=role;try{localStorage.setItem('wc-urole',role)}catch(e){}$('urole').hidden=true;$('utub').textContent=role==='field'?'UMPIRE':'3RD UMPIRE';$('ufield').hidden=role!=='field';$('uwait').hidden=role==='field'||!!NET.cur;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){};if(SND)chime();netBeat();fieldState()};
+ $('ustart').onclick=()=>go('tu');$('ufstart').onclick=()=>go('field');$('ufsw').onclick=()=>go('tu');
+ const send=c=>{ac();if(!NET.ok){fieldMsg('Not connected yet');return}netPub('cmd',{c,t:Date.now()});fieldMsg('Sent: '+({overturn:'Overturn',high:'High ball',pause:'Pause',resume:'Resume',next:'Next over'}[c]||c))};
+ $('rov').onclick=()=>send('overturn');$('rhb').onclick=()=>send('high');$('rnx').onclick=()=>send('next');$('rpz').onclick=()=>send(NET.st&&NET.st.paused?'resume':'pause');
  $('uw').onclick=()=>umpDecide(true);$('un').onclick=()=>umpDecide(false);
  $('upl').onclick=()=>{UMP.play=!UMP.play;$('upl').textContent=UMP.play?'Pause':'Play'};
  $('ubk').onclick=()=>{UMP.play=false;$('upl').textContent='Play';UMP.i=Math.max(0,UMP.i-1);umpDraw()};
@@ -875,12 +902,24 @@ function umpInit(room){document.body.classList.add('umpmode');$('ump').hidden=fa
  $('uhk').appendChild($('hwkw'));$('hwkw').hidden=true;
  netConnect(room,'ump');setInterval(umpStatus,3000);umpStatus();
  let last=0;const loop=t=>{requestAnimationFrame(loop);if(!UMP.play||!UMP.imgs.length)return;if(t-last<33*UMP.spd)return;last=t;UMP.i=(UMP.i+1)%UMP.imgs.length;umpDraw()};requestAnimationFrame(loop)}
+function fieldMsg(t){const m=$('ufmsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(fieldMsg.t);fieldMsg.t=setTimeout(()=>{m.hidden=true},4000)}
+function fieldState(){const s=NET.st,b=$('ufst');if(!b)return;if(!s||Date.now()-NET.seen>16000){b.textContent=NET.ok?'Waiting for the camera phone…':'Connecting…';b.className='ufst';return}
+ b.textContent=!s.live?'Camera is off':s.paused?'⏸ PAUSED · Over '+s.over:s.trial?'Not counted · CHS Cup match not started':'● LIVE · Over '+s.over+' · ball '+s.ball+(s.bw?' · '+s.bw:'');b.className='ufst'+(s.paused?' pz':s.trial?' tr':'');$('rpz').textContent=s.paused?'Resume':'Pause'}
+function fieldCall(m){if(!m||!m.id)return;let c=NET.calls.find(x=>x.id===m.id);const isNew=!c;if(!c){c={id:m.id};NET.calls.unshift(c);NET.calls=NET.calls.slice(0,30)}
+ const prevFinal=c.final;Object.assign(c,m);if(m.final==null&&isNew)c.final=m.rev?null:m.wide;
+ fieldDraw();if(UROLE!=='field')return;
+ if(isNew&&m.final==null){if(m.rev){if(SND)reviewTone(true);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}if(SND)setTimeout(()=>speak('Close call. '+(NET.st&&NET.st.tu?'Third umpire.':'Your decision.')),1450)}else{announceBy(!!m.wide,'');try{navigator.vibrate&&navigator.vibrate(m.wide?[500]:[120])}catch(e){}}}
+ else if(m.final!=null&&(prevFinal!==m.final||isNew)){const lead=m.by==='overturned'?'Decision overturned.':m.by==='3rd umpire'?(NET.st&&NET.st.tu?'Third umpire.':''):m.by==='high ball'?'High ball.':'';announceBy(!!m.final,lead);try{navigator.vibrate&&navigator.vibrate(m.final?[500]:[120])}catch(e){}}}
+function fieldDraw(){const c=NET.calls[0],box=$('ucall');if(!box)return;
+ const lab=x=>x.final==null?'THIRD UMPIRE':x.final?'WIDE':'NOT WIDE',cls=x=>x.final==null?'r':x.final?'w':'n',by=x=>x.final==null?'Close call, being checked':x.by==='overturned'?'Overturned by the umpire':x.by==='3rd umpire'?(NET.st&&NET.st.tu?'Third umpire decision':'Umpire decision'):x.by==='high ball'?'High ball':'Called by the app';
+ if(c){box.className='ucall '+cls(c);$('ucv').textContent=lab(c);$('ucs').textContent=(c.trial?'Not counted · ':'Over '+c.ov+' · ')+(c.bw?c.bw+' · ':'')+by(c)}
+ $('ufh').innerHTML=NET.calls.map(x=>'<li class="'+cls(x)+'">'+(x.trial?'Not counted':'Over '+esc(x.ov||''))+' · '+lab(x).replace('THIRD UMPIRE','Checking')+(x.bw?' · '+esc(x.bw):'')+' <span>'+esc(x.at||'')+'</span></li>').join('')}
 function umpStatus(){const s=$('ust');if(!s)return;s.textContent=!NET.ok?(NET.err||'Connecting…'):Date.now()-NET.seen<16000?'Connected to the camera phone ✓':'Online. Waiting for the camera phone…';s.className='ust '+(NET.ok&&Date.now()-NET.seen<16000?'ok':'')}
-function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done)return;NET.cur=id;const m=R.meta;
+function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done||NET.cur===id)return;if(UROLE==='field'&&NET.st&&NET.st.tu)return;if(!UROLE){try{UROLE=localStorage.getItem('wc-urole')||null}catch(e){}}NET.cur=id;const m=R.meta;
  $('uwait').hidden=true;$('urev').hidden=false;$('uapp').textContent='App says: '+m.app;$('udone').hidden=true;$('ubtns').hidden=false;
  UMP.imgs=[];UMP.i=0;UMP.play=true;$('upl').textContent='Pause';umpFrames();
  try{L=m.L;TU={ball:{x:m.hit.x,y:m.hit.y},pending:true,final:null};hkShow(m.pts,m.hit,m.T,m.wide,TU.ball,m.body||null);$('hwkw').hidden=false}catch(e){}
- if(SND){reviewTone()}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+ if(UROLE!=='field'){if(SND){reviewTone()}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
  try{$('urev').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function umpFrames(){const R=NET.REV[NET.cur];if(!R)return;const have=R.fr.filter(Boolean).length,n=R.meta?R.meta.n:have;
  R.fr.forEach((d,k)=>{if(d&&!UMP.imgs[k]){const im=new Image();im.src=d;UMP.imgs[k]=im}});UMP.imgs=UMP.imgs.filter(Boolean);
@@ -890,7 +929,7 @@ function umpDecide(wide){const id=NET.cur;if(!id)return;ac();netPub('dec/'+id,{w
 function umpDone(id,wide,how){const R=NET.REV[id];if(R)R.done=true;if(TU){TU.final=wide;TU.pending=false;try{hkRedraw()}catch(e){}}
  $('ubtns').hidden=true;$('udone').hidden=false;$('udone').textContent=(wide?'WIDE':'NOT WIDE')+' · '+how;$('udone').className='udone '+(wide?'w':'n');
  NET.hist.unshift({wide,at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});$('uhist').innerHTML=NET.hist.map(h=>'<li class="'+(h.wide?'w':'n')+'">'+(h.wide?'Wide':'Not wide')+' <span>'+h.at+'</span></li>').join('');
- setTimeout(()=>{if(NET.cur===id){$('urev').hidden=true;$('uwait').hidden=false;NET.cur=null}},12000)}
+ setTimeout(()=>{if(NET.cur===id){$('urev').hidden=true;$('uwait').hidden=UROLE==='field';NET.cur=null}},12000)}
 
 
 // ---- Umpire controls, match log, team reviews, clips, battery ----
@@ -909,30 +948,30 @@ chsImport();
 function logSave(){try{localStorage.setItem('wc-log',JSON.stringify(LOG))}catch(e){}}
 function logNew(wide,by){const tr=isTrial();const it={trial:tr,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
  it.o=LOG.over;if(tr){trialMsg();return it}LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();autoOver();return it}
-function logSetFinal(it,wide,by,note){if(!it)return;if(it.trial){it.final=wide;it.by=by;if(note)it.note=note;return}const was=it.final;if(was!==wide&&(it.o==null||it.o===LOG.over)){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
+function logSetFinal(it,wide,by,note){if(!it)return;netCall({id:it.id,final:wide,by,note:note||'',ov:it.ov,bw:it.bowler,trial:!!it.trial});if(it.trial){it.final=wide;it.by=by;if(note)it.note=note;return}const was=it.final;if(was!==wide&&(it.o==null||it.o===LOG.over)){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
  if(it.review&&it.revRes==null&&by==='3rd umpire'){const changed=it.app!==wide;it.revRes=changed?'kept':'lost';if(!changed)LOG.rev[it.review]=Math.max(0,LOG.rev[it.review]-1)}
  logSave();logDraw();autoOver()}
 // a call made by the app (live or recorded): remember it as the current ball
-function callMade(he,wide,rev,ballObj,clip){const it=logNew(wide,'auto');CUR={it,he,ball:ballObj,wide,by:'auto',final:null,at:Date.now()};if(clip)setTimeout(()=>{try{CLIPS.set(it.id,clip());if(CLIPS.size>12)CLIPS.delete(CLIPS.keys().next().value)}catch(e){}},400);umpBar();drsShow()}
+function callMade(he,wide,rev,ballObj,clip){const it=logNew(wide,'auto');netCall({id:it.id,ov:it.ov,bw:it.bowler,wide,rev:!!rev&&!!TUON,trial:!!it.trial,at:it.at});CUR={it,he,ball:ballObj,wide,by:'auto',final:null,at:Date.now()};if(clip)setTimeout(()=>{try{CLIPS.set(it.id,clip());if(CLIPS.size>12)CLIPS.delete(CLIPS.keys().next().value)}catch(e){}},400);umpBar();drsShow()}
 // overturn / high ball / third umpire -> final decision for the current ball
 function finalFor(wide,by,note){if(!CUR)return;if(TU&&TU.ball===CUR.ball&&!TU.pending)TU.final=wide;CUR.final=wide;CUR.by=by;CUR.note=note||'';logSetFinal(CUR.it,wide,by,note);
  if(CUR.he){CUR.he.v=(wide?'Wide':'Not wide')+' · '+by;CUR.he.cls=wide?'w':'n';drawHist()}draw();try{hkRedraw()}catch(e){}drsShow();umpBar()}
-function announceBy(wide,lead){clearTimeout(announce.t);try{speechSynthesis.cancel()}catch(e){}if(!SND)return;if(wide){siren();setTimeout(()=>speak(lead+' Wide ball.'),1950)}else{chime();setTimeout(()=>speak(lead+' Not wide.'),500)}}
+function announceBy(wide,lead){clearTimeout(announce.t);try{speechSynthesis.cancel()}catch(e){}if(!SND)return;if(wide){siren();announce.t=setTimeout(()=>speak((lead+' Wide ball.').trim()),1950)}else{chime();announce.t=setTimeout(()=>speak((lead+' Not wide.').trim()),500)}}
 function overturn(){if(!CUR){umpMsg('No call to overturn yet.');return}if(TU&&TU.pending&&TU.ball===CUR.ball){umpMsg('Waiting for the third umpire. Decide there.');return}
  const now=CUR.final!=null?CUR.final:CUR.wide;finalFor(!now,'overturned','Overturned by the umpire');announceBy(!now,'Decision overturned.')}
 function highBallCall(){ac();if(CUR&&Date.now()-CUR.at<120000){if(TUON&&!(TU&&TU.pending)){ball=CUR.ball;openTU(CUR.he);if(TU)TU.app=TU.app+' · Umpire: ball above the stumps';$('tuapp').textContent='App says: '+TU.app;CUR.it.note='High ball';try{camSend()}catch(e){}reviewTone();return}
   finalFor(true,'high ball','Ball above the stumps');announceBy(true,'High ball.');return}
- const it=logNew(true,'high ball');it.note='Ball above the stumps';logSave();logDraw();announceBy(true,'High ball.')}
+ const it=logNew(true,'high ball');it.note='Ball above the stumps';logSave();logDraw();netCall({id:it.id,ov:it.ov,bw:it.bowler,wide:true,final:true,by:'high ball',trial:!!it.trial,at:it.at});announceBy(true,'High ball.')}
 function pauseToggle(force){if(!LV)return;const p=force!=null?force:!LV.paused;LV.paused=p;if(!p){LV.C=[];LV.T=[];LV.R=[];LV.cool=performance.now()/1000+1.5}
  const b=$('lvbad');if(b)b.textContent=p?'⏸ PAUSED · tap Resume':'● LIVE · watching for the ball';b&&b.classList.toggle('pz',p);umpBar();if(SND)speak(p?'Paused.':'Watching.')}
 function autoOver(){clearTimeout(autoOver.t);if(LOG.balls<6||isTrial())return;autoOver.t=setTimeout(()=>{if(LOG.balls<6)return;if(TU&&TU.pending){autoOver();return}
  const by=LOG.bowler;nextOver();umpMsg('Over complete'+(by?' ('+by+')':'')+'. Now over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the next bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'));if(SND)setTimeout(()=>speak('Over complete.'),300)},7000)}
-function nextOver(){clearTimeout(autoOver.t);LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'))}
+function nextOver(){clearTimeout(autoOver.t);LOG.over++;LOG.balls=0;logSave();logDraw();if(LV&&!LV.paused)pauseToggle(true);umpMsg('Over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'))}
 function trialMsg(){umpMsg('Not counted: the CHS Cup match has not started.')}
 function trialUI(){}
 function umpMsg(t){const m=$('umsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(umpMsg.t);umpMsg.t=setTimeout(()=>{m.hidden=true},6000)}
 function umpBar(){const b=$('lvc');if(!b)return;b.hidden=!LV;if(!LV)return;{const uc=$('ubc');if(uc){bowlerChips(uc);uc.hidden=!(LV.paused&&(LOG.bowlers||[]).length)}}$('ucp').textContent=LV.paused?'▶ Resume':'⏸ Pause';$('ucp').classList.toggle('pri',!!LV.paused);
- $('uco').disabled=!CUR;$('uov').textContent=isTrial()?'Not counted · CHS Cup match not started':'Over '+LOG.over+' · ball '+Math.min(6,LOG.balls+1);trialUI()}
+ netSt();$('uco').disabled=!CUR;$('uov').textContent=isTrial()?'Not counted · CHS Cup match not started':'Over '+LOG.over+' · ball '+Math.min(6,LOG.balls+1);trialUI()}
 // team reviews (like DRS)
 function drsShow(){const w=$('drs');if(!w)return;if(NO_DRS||!CUR||CUR.by!=='auto'||(TU&&TU.ball===CUR.ball)||LOG.revPer<=0||Date.now()-CUR.at>90000||CUR.it.review){w.hidden=true;return}
  const side=CUR.wide?'bowl':'bat',left=LOG.rev[side];w.hidden=false;
