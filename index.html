@@ -221,6 +221,7 @@ details li{margin:6px 0}
  <div id="urole"><p class="urq">Who is using this phone?</p><button class="btn pri ubig2" id="ufstart" type="button">On-field umpire<small>Wide siren, not-wide beep, and a button to send a ball to the third umpire</small></button><button class="btn ubig2" id="ustart" type="button">Third umpire<small>Close calls with the replay, to decide</small></button></div>
  <div id="ufield" hidden>
   <div class="ufst" id="ufst">Waiting for the camera phone…</div>
+  <div class="ustrip" id="ustrip" hidden><div><span>OVERS</span><b id="usov">0.0</b></div><div><span>WIDES</span><b id="uswd">0</b></div><div><span>BOWLER</span><b id="usbw">–</b></div></div>
   <div class="ucall" id="ucall"><div class="ucv" id="ucv">No calls yet</div><div class="ucs" id="ucs">Calls from the camera appear here, with sound.</div></div>
   <button class="btn pri ubig3" id="rtu" type="button">Send to third umpire</button>
   <p class="ufmsg" id="ufmsg" hidden></p>
@@ -251,7 +252,7 @@ body.umpmode>*:not(#ump):not(script):not(style){display:none!important}#ump{padd
 .ufst{margin:8px 0 10px;padding:10px 14px;border-radius:12px;background:#16224d;font-weight:800;font-size:18px}.ufst.pz{background:#7c4a03}.ufst.tr{background:#3b3b52}
 .ucall{border-radius:18px;padding:22px 18px;margin:8px 0 12px;background:#16224d;border:3px solid #2b3a6b;text-align:center}.ucv{font-size:44px;font-weight:900;letter-spacing:.02em}.ucs{margin-top:6px;color:#dbe3f7;font-size:16px}
 .ucall.w{background:#b42318;border-color:#ff6b5f}.ucall.n{background:#13723f;border-color:#3ee07a}.ucall.r{background:#8a6400;border-color:#f5be28}
-.ufb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ufb .btn{font-size:20px;padding:18px 10px;justify-content:center}.ubig3{width:100%;justify-content:center;font-size:22px;padding:20px 12px;margin:6px 0}.ufmsg{margin:10px 0;color:#fcd34d;font-weight:700}.ufmsg[hidden]{display:none}
+.ufb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ufb .btn{font-size:20px;padding:18px 10px;justify-content:center}.ustrip{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;margin:0 0 10px}.ustrip[hidden]{display:none}.ustrip div{background:#16224d;border:1px solid #2b3a6b;border-radius:12px;padding:8px 10px;text-align:center;min-width:0}.ustrip span{display:block;font-size:11px;letter-spacing:.12em;color:#9fb0d8;font-weight:800}.ustrip b{display:block;font-size:26px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ubig3{width:100%;justify-content:center;font-size:22px;padding:20px 12px;margin:6px 0}.ufmsg{margin:10px 0;color:#fcd34d;font-weight:700}.ufmsg[hidden]{display:none}
 #ufh{list-style:none;padding:0}#ufh li{padding:10px 12px;border-radius:10px;margin:6px 0;font-weight:700;background:#16224d}#ufh li.w{border-left:6px solid #d32f2f}#ufh li.n{border-left:6px solid #1f9d55}#ufh li.r{border-left:6px solid #f5be28}#ufh span{float:right;color:var(--mute);font-weight:400}.ufsw{margin-top:16px;font-size:14px}#uwait p{color:var(--mute)}#uhist{list-style:none;padding:0}#uhist li{padding:10px 12px;border-radius:10px;margin:6px 0;font-weight:700;background:#16224d}#uhist li.w{border-left:6px solid #d32f2f}#uhist li.n{border-left:6px solid #1f9d55}#uhist span{float:right;color:var(--mute);font-weight:400}
 .ubig{font-size:24px;font-weight:800;color:var(--gold);margin:10px 0 2px}.uapp{color:#dbe3f7;margin:2px 0 10px}#urc{width:100%;border-radius:14px;border:2px solid var(--gold);display:block;background:#000}
 #usl{width:100%;margin:10px 0}.urow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.urow span{color:var(--mute);font-weight:700}#uspd .on{background:var(--gold);color:#0b1230}.ufr,.uload{color:var(--mute);font-size:13px;margin:4px 0}#uhk{margin:12px 0}
@@ -851,7 +852,7 @@ async function netConnect(room,role){netStop();NET.room=room;NET.role=role;NET.o
  tryOne();clearInterval(NET.timer);NET.timer=setInterval(netBeat,5000)}
 function netStop(){clearInterval(NET.timer);const c=NET.cli;NET.cli=null;NET.ok=false;NET.room=null;if(c)try{c.end(true)}catch(e){}}
 function netBeat(){netPub(NET.role==='cam'?'ping':'hello',NET.role==='cam'?Object.assign({t:Date.now()},netState()):{t:Date.now(),role:UROLE||'none'});netStatus()}
-function netState(){let tr=false;try{tr=isTrial()}catch(e){}return{over:LOG.over,ball:Math.min(6,LOG.balls+1),bw:LOG.bowler||'',paused:!!(LV&&LV.paused),live:!!LV,trial:tr,tu:Date.now()-(NET.seenRole.tu||0)<16000}}
+function netState(){let tr=false;try{tr=isTrial()}catch(e){}return{over:LOG.over,ball:Math.min(6,LOG.balls+1),legal:LOG.balls,wides:LOG.items.filter(i=>i.final&&(i.inn==null||i.inn===(LOG.innings||1))).length,bw:LOG.bowler||'',paused:!!(LV&&LV.paused),live:!!LV,trial:tr,tu:Date.now()-(NET.seenRole.tu||0)<16000}}
 function netSt(){if(NET.role!=='cam'||!NET.ok)return;clearTimeout(netSt.t);netSt.t=setTimeout(()=>netPub('st',netState()),150)}
 function netCall(o){if(NET.role==='cam'&&NET.ok)netPub('call',o)}
 function netMsg(t,m){const p=t.split('/');const kind=p[2];
@@ -902,8 +903,9 @@ function umpInit(room){document.body.classList.add('umpmode');$('ump').hidden=fa
  netConnect(room,'ump');setInterval(umpStatus,3000);umpStatus();
  let last=0;const loop=t=>{requestAnimationFrame(loop);if(!UMP.play||!UMP.imgs.length)return;if(t-last<33*UMP.spd)return;last=t;UMP.i=(UMP.i+1)%UMP.imgs.length;umpDraw()};requestAnimationFrame(loop)}
 function fieldMsg(t){const m=$('ufmsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(fieldMsg.t);fieldMsg.t=setTimeout(()=>{m.hidden=true},4000)}
-function fieldState(){const s=NET.st,b=$('ufst');if(!b)return;if(!s||Date.now()-NET.seen>16000){b.textContent=NET.ok?'Waiting for the camera phone…':'Connecting…';b.className='ufst';return}
- b.textContent=!s.live?'Camera is off':s.paused?'⏸ PAUSED · Over '+s.over:s.trial?'Not counted · CHS Cup match not started':'● LIVE · Over '+s.over+' · ball '+s.ball+(s.bw?' · '+s.bw:'');b.className='ufst'+(s.paused?' pz':s.trial?' tr':'')}
+function fieldState(){const s=NET.st,b=$('ufst');if(!b)return;if(!s||Date.now()-NET.seen>16000){b.textContent=NET.ok?'Waiting for the camera phone…':'Connecting…';b.className='ufst';if($('ustrip'))$('ustrip').hidden=true;return}
+ b.textContent=!s.live?'Camera is off':s.paused?'⏸ PAUSED between overs':s.trial?'Not counted · CHS Cup match not started':'● LIVE';
+ {const st=$('ustrip');if(st){st.hidden=!!s.trial;$('usov').textContent=(Math.max(1,s.over)-1)+'.'+(s.legal!=null?s.legal:Math.max(0,(s.ball||1)-1));$('uswd').textContent=s.wides!=null?s.wides:0;$('usbw').textContent=s.bw||'–'}}b.className='ufst'+(s.paused?' pz':s.trial?' tr':'')}
 function fieldCall(m){if(!m||!m.id)return;let c=NET.calls.find(x=>x.id===m.id);const isNew=!c;if(!c){c={id:m.id};NET.calls.unshift(c);NET.calls=NET.calls.slice(0,30)}
  const prevFinal=c.final;Object.assign(c,m);if(m.final==null&&isNew)c.final=m.rev?null:m.wide;
  fieldDraw();if(UROLE!=='field')return;
@@ -911,7 +913,7 @@ function fieldCall(m){if(!m||!m.id)return;let c=NET.calls.find(x=>x.id===m.id);c
  else if(m.final!=null&&(prevFinal!==m.final||isNew||m.by==='3rd umpire')){const lead=m.by==='overturned'?'Decision overturned.':m.by==='3rd umpire'?'Third umpire.':m.by==='high ball'?'High ball.':'';announceBy(!!m.final,lead);try{navigator.vibrate&&navigator.vibrate(m.final?[500]:[120])}catch(e){}}}
 function fieldDraw(){const c=NET.calls[0],box=$('ucall');if(!box)return;
  const lab=x=>x.final==null?'THIRD UMPIRE':x.final?'WIDE':'NOT WIDE',cls=x=>x.final==null?'r':x.final?'w':'n',by=x=>x.final==null?'Close call, being checked':x.by==='overturned'?'Overturned by the umpire':x.by==='3rd umpire'?'Third umpire decision':x.by==='high ball'?'High ball':'Called by the app';
- if(c){box.className='ucall '+cls(c);$('ucv').textContent=lab(c);$('ucs').textContent=(c.trial?'Not counted · ':'Over '+c.ov+' · ')+(c.bw?c.bw+' · ':'')+by(c)}
+ if(c){box.className='ucall '+cls(c);$('ucv').textContent=lab(c);$('ucs').textContent=(c.trial?'Not counted · ':'Over '+String(c.ov||'').replace('.',', ball ')+' · ')+(c.bw?c.bw+' · ':'')+by(c)}
  if($("ufh"))$("ufh").innerHTML=NET.calls.map(x=>'<li class="'+cls(x)+'">'+(x.trial?'Not counted':'Over '+esc(x.ov||''))+' · '+lab(x).replace('THIRD UMPIRE','Checking')+(x.bw?' · '+esc(x.bw):'')+' <span>'+esc(x.at||'')+'</span></li>').join('')}
 function umpStatus(){const s=$('ust');if(!s)return;s.textContent=!NET.ok?(NET.err||'Connecting…'):Date.now()-NET.seen<16000?'Connected to the camera phone ✓':'Online. Waiting for the camera phone…';s.className='ust '+(NET.ok&&Date.now()-NET.seen<16000?'ok':'')}
 function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done||NET.cur===id)return;if(UROLE==='field')return;if(!UROLE){try{UROLE=localStorage.getItem('wc-urole')||null}catch(e){}}NET.cur=id;const m=R.meta;
@@ -945,7 +947,7 @@ function chsImport(){let raw=null;try{raw=new URLSearchParams(location.search).g
  logSave();try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 chsImport();
 function logSave(){try{localStorage.setItem('wc-log',JSON.stringify(LOG))}catch(e){}}
-function logNew(wide,by){const tr=isTrial();const it={trial:tr,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
+function logNew(wide,by){const tr=isTrial();const it={trial:tr,inn:LOG.innings||1,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
  it.o=LOG.over;if(tr){trialMsg();return it}LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();autoOver();return it}
 function logSetFinal(it,wide,by,note){if(!it)return;netCall({id:it.id,final:wide,by,note:note||'',ov:it.ov,bw:it.bowler,trial:!!it.trial});if(it.trial){it.final=wide;it.by=by;if(note)it.note=note;return}const was=it.final;if(was!==wide&&(it.o==null||it.o===LOG.over)){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
  if(it.review&&it.revRes==null&&by==='3rd umpire'){const changed=it.app!==wide;it.revRes=changed?'kept':'lost';if(!changed)LOG.rev[it.review]=Math.max(0,LOG.rev[it.review]-1)}
