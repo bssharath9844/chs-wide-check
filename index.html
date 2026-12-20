@@ -23,6 +23,7 @@ button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px soli
 .drs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;padding:10px 12px;border:2px dashed var(--gold);border-radius:14px}.drs[hidden]{display:none}.drs span{color:#dbe3f7;font-weight:700}
 .mlog{margin:18px 0}.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mrow b{font-size:22px;min-width:28px;text-align:center}.mrow label{display:flex;gap:6px;align-items:center;color:var(--mute);font-weight:700}.mrow input{background:#08122b;color:#fff;border:1px solid #3a4a7a;border-radius:10px;padding:10px;font-size:16px;width:150px}
 .mlw{font-weight:800;margin:10px 0 2px}.mlr{color:var(--mute);margin:2px 0 8px}.mll{list-style:none;padding:0;margin:0 0 10px;max-height:420px;overflow:auto}.mll li{padding:9px 10px;border-radius:10px;margin:5px 0;background:#16224d;line-height:1.4}.mll li.w{border-left:6px solid #d32f2f}.mll li.n{border-left:6px solid #1f9d55}.mll li span{color:var(--mute)}.mll li em{float:right;font-style:normal;color:var(--mute)}.mll li.none{color:var(--mute);background:none}.mclip{margin-top:6px;min-height:36px!important;padding:4px 12px!important}
+.mchs{margin:4px 0 10px;color:#7dd3a0;font-weight:700}.mchs[hidden]{display:none}.bchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bchips[hidden]{display:none}.bchip{min-height:38px!important;padding:4px 12px!important;font-size:14px!important}.bchip.on{background:var(--gold)!important;color:#0b1230!important}
 </style>
 </head>
 <body>
@@ -87,7 +88,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
  <p class="lverr" id="lverr" role="alert" hidden></p>
  <div class="lvc" id="lvc" hidden><div class="lvt"><b id="uov">Over 1</b><span id="ubat" class="ubat"></span></div>
   <div class="acts"><button class="btn" id="ucp" type="button">⏸ Pause</button><button class="btn" id="ucn" type="button">Next over</button><button class="btn" id="uch" type="button">High ball</button><button class="btn" id="uco" type="button">Overturn</button></div>
-  <p class="umsg" id="umsg" hidden role="status"></p></div>
+  <div class="bchips" id="ubc" hidden></div><p class="umsg" id="umsg" hidden role="status"></p></div>
  <div class="drs" id="drs" hidden><span id="drst"></span><button class="btn pri" id="drsb" type="button">Review</button></div>
  <div class="asr" id="asr" hidden role="status"><h3>Auto setup</h3><ul id="asl"></ul><div class="acts"><button class="btn pri" id="asa" type="button">Try again</button><button class="btn" id="asu" type="button">Undo</button><button class="btn" id="asc" type="button">Done</button></div></div>
 
@@ -166,8 +167,8 @@ details li{margin:6px 0}
   <p>Press and hold the picture to save or share it.</p>
  </div>
 
- <section class="mlog" id="mlog"><h2>Match log</h2>
-  <div class="mrow"><span>Over</span><button class="btn" id="mlom" type="button" aria-label="Previous over">−</button><b id="mlo">1</b><button class="btn" id="mlop" type="button" aria-label="Next over">+</button><label>Bowler <input id="mlbw" placeholder="Name" autocomplete="off"></label></div>
+ <section class="mlog" id="mlog"><h2>Match log</h2><p class="mchs" id="mchs" hidden></p>
+  <div class="mrow"><span>Over</span><button class="btn" id="mlom" type="button" aria-label="Previous over">−</button><b id="mlo">1</b><button class="btn" id="mlop" type="button" aria-label="Next over">+</button><label>Bowler <input id="mlbw" placeholder="Name" autocomplete="off" list="mlbl"></label><datalist id="mlbl"></datalist></div><div class="bchips" id="mlbc"></div>
   <p class="mlw" id="mlw"></p><p class="mlr">Team reviews left: <span id="mlr"></span></p>
   <ul class="mll" id="mll"></ul>
   <div class="acts"><button class="btn pri" id="mlsh" type="button">Share report</button><button class="btn" id="mlpr" type="button">Team reviews: 1 each</button><button class="btn" id="mlin" type="button">New innings</button><button class="btn" id="mlnew" type="button">New match</button></div></section>
@@ -744,6 +745,14 @@ function umpDone(id,wide,how){const R=NET.REV[id];if(R)R.done=true;if(TU){TU.fin
 // ---- Umpire controls, match log, team reviews, clips, battery ----
 const LOG=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('wc-log')||'null')}catch(e){}return Object.assign({over:1,balls:0,bowler:'',innings:1,revPer:1,rev:{bat:1,bowl:1},items:[]},o||{})})();
 let CUR=null;const CLIPS=new Map();
+function chsImport(){let raw=null;try{raw=new URLSearchParams(location.search).get('chs')}catch(e){}if(!raw)return;let o=null;
+ try{o=JSON.parse(decodeURIComponent(escape(atob(raw.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return}if(!o||typeof o!=='object')return;
+ const clean=v=>String(v==null?'':v).slice(0,40),M={m:+o.m||0,inn:+o.inn||1,bat:clean(o.bat),bowl:clean(o.bowl)};
+ const old=LOG.match;if(old&&old.m&&M.m&&old.m!==M.m){LOG.items=[];LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};LOG.innings=1}
+ else if(old&&old.inn!==M.inn){LOG.rev={bat:LOG.revPer,bowl:LOG.revPer}}
+ LOG.match=M;LOG.innings=M.inn;LOG.over=Math.max(1,+o.ov||1);LOG.balls=Math.max(0,Math.min(5,+o.b||0));if(o.bw)LOG.bowler=clean(o.bw);LOG.bowlers=Array.isArray(o.bws)?o.bws.map(clean).filter(Boolean).slice(0,25):[];
+ logSave();try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
+chsImport();
 function logSave(){try{localStorage.setItem('wc-log',JSON.stringify(LOG))}catch(e){}}
 function logNew(wide,by){const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
  LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();return it}
@@ -763,9 +772,9 @@ function highBallCall(){ac();if(CUR&&Date.now()-CUR.at<120000){if(TUON&&!(TU&&TU
  const it=logNew(true,'high ball');it.note='Ball above the stumps';logSave();logDraw();announceBy(true,'High ball.')}
 function pauseToggle(force){if(!LV)return;const p=force!=null?force:!LV.paused;LV.paused=p;if(!p){LV.C=[];LV.T=[];LV.R=[];LV.cool=performance.now()/1000+1.5}
  const b=$('lvbad');if(b)b.textContent=p?'⏸ PAUSED · tap Resume':'● LIVE · watching for the ball';b&&b.classList.toggle('pz',p);umpBar();if(SND)speak(p?'Paused.':'Watching.')}
-function nextOver(){LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. Change the bowler name below if needed, then tap Resume.')}
+function nextOver(){LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'))}
 function umpMsg(t){const m=$('umsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(umpMsg.t);umpMsg.t=setTimeout(()=>{m.hidden=true},6000)}
-function umpBar(){const b=$('lvc');if(!b)return;b.hidden=!LV;if(!LV)return;$('ucp').textContent=LV.paused?'▶ Resume':'⏸ Pause';$('ucp').classList.toggle('pri',!!LV.paused);
+function umpBar(){const b=$('lvc');if(!b)return;b.hidden=!LV;if(!LV)return;{const uc=$('ubc');if(uc){bowlerChips(uc);uc.hidden=!(LV.paused&&(LOG.bowlers||[]).length)}}$('ucp').textContent=LV.paused?'▶ Resume':'⏸ Pause';$('ucp').classList.toggle('pri',!!LV.paused);
  $('uco').disabled=!CUR;$('uov').textContent='Over '+LOG.over+' · ball '+Math.min(6,LOG.balls+1)}
 // team reviews (like DRS)
 function drsShow(){const w=$('drs');if(!w)return;if(!CUR||CUR.by!=='auto'||(TU&&TU.ball===CUR.ball)||LOG.revPer<=0||Date.now()-CUR.at>90000||CUR.it.review){w.hidden=true;return}
@@ -774,7 +783,9 @@ function drsShow(){const w=$('drs');if(!w)return;if(!CUR||CUR.by!=='auto'||(TU&&
  $('drst').textContent=CUR.wide?'Bowling side thinks it was not wide?':'Batting side thinks it was a wide?'}
 function drsAsk(){if(!CUR)return;const side=CUR.wide?'bowl':'bat';if(LOG.rev[side]<=0)return;ac();CUR.it.review=side;logSave();ball=CUR.ball;openTU(CUR.he);if(TU)TU.app=TU.app+' · '+(side==='bat'?'Batting':'Bowling')+' side review';$('tuapp').textContent='App says: '+TU.app;try{camSend()}catch(e){}reviewTone();$('drs').hidden=true;logDraw()}
 // match log + report
-function logDraw(){const l=$('mll');if(!l)return;$('mlo').textContent=LOG.over;$('mlbw').value=LOG.bowler;$('mlr').textContent='Batting side '+LOG.rev.bat+' · Bowling side '+LOG.rev.bowl+' (of '+LOG.revPer+')';$('mlpr').textContent='Team reviews: '+LOG.revPer+' each';
+function bowlerChips(el){const bs=LOG.bowlers||[];el.innerHTML=bs.map(n=>'<button type="button" class="btn bchip'+(n===LOG.bowler?' on':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');el.hidden=!bs.length}
+function logDraw(){const l=$('mll');if(!l)return;{const M=LOG.match,h=$('mchs');if(M&&(M.bat||M.bowl)){h.hidden=false;h.textContent='From CHS Cup: '+(M.m?'Match '+M.m+' · ':'')+'Innings '+(M.inn||1)+' · '+M.bat+' batting · '+M.bowl+' bowling'}else h.hidden=true;
+ $('mlbl').innerHTML=(LOG.bowlers||[]).map(n=>'<option value="'+esc(n)+'"></option>').join('');bowlerChips($('mlbc'));const uc=$('ubc');if(uc)bowlerChips(uc)}$('mlo').textContent=LOG.over;$('mlbw').value=LOG.bowler;$('mlr').textContent='Batting side '+LOG.rev.bat+' · Bowling side '+LOG.rev.bowl+' (of '+LOG.revPer+')';$('mlpr').textContent='Team reviews: '+LOG.revPer+' each';
  const wides=LOG.items.filter(i=>i.final).length;$('mlw').textContent=wides+' wide'+(wides===1?'':'s')+' · '+LOG.items.length+' call'+(LOG.items.length===1?'':'s');
  l.innerHTML=LOG.items.length?LOG.items.map(i=>'<li class="'+(i.final?'w':'n')+'"><b>'+esc(i.ov)+'</b> '+esc(i.bowler||'—')+' · <b>'+(i.final?'Wide':'Not wide')+'</b>'+(i.by!=='auto'?' <span>('+esc(i.by)+(i.app!==i.final?', app said '+(i.app?'wide':'not wide'):'')+')</span>':'')+(i.review?' <span>· '+(i.review==='bat'?'batting':'bowling')+' review '+(i.revRes||'pending')+'</span>':'')+(i.note?' <span>· '+esc(i.note)+'</span>':'')+'<em>'+esc(i.at)+'</em>'+(CLIPS.has(i.id)?'<button class="btn mclip" data-id="'+i.id+'" type="button">Save clip</button>':'')+'</li>').join(''):'<li class="none">No calls yet.</li>';umpBar()}
 function logReport(){const by={};LOG.items.forEach(i=>{if(i.final){const k=i.bowler||'Unknown';by[k]=(by[k]||0)+1}});
@@ -837,6 +848,7 @@ $('ucp').addEventListener('click',()=>pauseToggle());$('ucn').addEventListener('
  $('mlpr').addEventListener('click',()=>{LOG.revPer=(LOG.revPer+1)%4;LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};logSave();logDraw();drsShow()});
  $('mlin').addEventListener('click',()=>{if(!confirm('Start a new innings? Team reviews reset and the over goes back to 1.'))return;LOG.innings++;LOG.over=1;LOG.balls=0;LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};logSave();logDraw()});
  $('mlnew').addEventListener('click',()=>{if(!confirm('Start a new match? This clears the match log on this phone.'))return;LOG.items=[];LOG.over=1;LOG.balls=0;LOG.innings=1;LOG.bowler='';LOG.rev={bat:LOG.revPer,bowl:LOG.revPer};CLIPS.clear();CUR=null;logSave();logDraw();drsShow()});
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.bchip');if(c){LOG.bowler=c.dataset.n;logSave();logDraw();umpMsg('Bowler: '+LOG.bowler)}});
  $('mll').addEventListener('click',e=>{const b=e.target.closest('.mclip');if(b)saveClip(b.dataset.id)});logDraw();setInterval(drsShow,5000);
 $('snd').addEventListener('click',()=>{SND=!SND;try{localStorage.setItem('wc-snd',SND?'1':'0')}catch(e){}sndLbl();if(SND){ac();chime()}});sndLbl();$('auto').addEventListener('pointerdown',()=>ac());$('lvb').addEventListener('click',liveStop);
 
