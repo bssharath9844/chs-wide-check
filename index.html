@@ -66,7 +66,8 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
 .btn[hidden]{display:none}.btn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .badge{position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;pointer-events:none}
 .badge[hidden]{display:none}
-.lvbad{position:absolute;right:10px;top:10px;z-index:3;background:#e53935;color:#fff;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;pointer-events:none;letter-spacing:.04em}.lvbad[hidden]{display:none}.lvbad.cal{background:#475569}
+.lvbad{position:absolute;right:10px;top:10px;z-index:3;background:#e53935;color:#fff;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;pointer-events:none;letter-spacing:.04em}.lvbad[hidden]{display:none}
+.scb{position:absolute;left:6px;right:6px;top:6px;z-index:4;border-radius:12px;padding:5px 10px;color:#fff;display:flex;flex-direction:column;gap:1px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35)}.scb[hidden]{display:none}.scb b{font-size:15px;letter-spacing:.02em}.scb span{font-size:11.5px;line-height:1.3;opacity:.95}.scb.g{background:rgba(22,163,74,.93)}.scb.r{background:rgba(220,38,38,.93)}.scb.w{background:rgba(30,41,82,.93)}.lvbad.cal{background:#475569}
 </style>
 <main class="wrap">
  <div class="stg" id="stg">
@@ -76,6 +77,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
   </div>
   <span class="badge" id="mbadge" hidden>Tap where the ball passes the batter</span>
   <span class="lvbad" id="lvbad" hidden>● LIVE</span>
+  <div class="scb" id="scb" hidden role="status"><b id="scbt"></b><span id="scbs"></span></div>
   <div class="empty" id="empty">
    <div class="pitch" aria-hidden="true"></div>
    <p>Put the phone high behind the bowler's stumps, then tap <b>Live camera</b>.</p>
@@ -90,7 +92,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
   <div class="acts"><button class="btn" id="ucp" type="button">⏸ Pause</button><button class="btn" id="ucn" type="button">Next over</button><button class="btn" id="uch" type="button">High ball</button><button class="btn" id="uco" type="button">Overturn</button></div>
   <div class="bchips" id="ubc" hidden></div><p class="umsg" id="umsg" hidden role="status"></p></div>
  <div class="drs" id="drs" hidden><span id="drst"></span><button class="btn pri" id="drsb" type="button">Review</button></div>
- <div class="asr" id="asr" hidden role="status"><h3>Auto setup</h3><ul id="asl"></ul><div class="acts"><button class="btn pri" id="asa" type="button">Try again</button><button class="btn" id="asu" type="button">Undo</button><button class="btn" id="asc" type="button">Done</button></div></div>
+ <div class="asr" id="asr" hidden role="status"><h3>Auto setup</h3><ul id="asl"></ul><div class="acts"><button class="btn pri" id="asa" type="button">Try again</button><button class="btn" id="asu" type="button">Undo</button><button class="btn" id="asc" type="button">Done, start watching</button></div></div>
 
 <style>
 .ctl{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -134,7 +136,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
   <div><b id="vt">Waiting</b><span id="vs">Tap Live camera. The app finds the ball by itself.</span></div>
  </div>
  <div class="acts">
-  <button class="btn pri" id="auto">Auto check</button><button class="btn pri" id="asb" type="button">Auto setup</button><button class="btn" id="tur" type="button">Send to 3rd umpire</button><button class="btn" id="lvb" type="button" hidden>Stop camera</button><button class="btn" id="snap">Save picture</button>
+  <button class="btn pri" id="auto">Auto check</button><button class="btn pri" id="asb" type="button">Auto setup</button><button class="btn" id="scg" type="button" hidden>Check setup</button><button class="btn" id="tur" type="button">Send to 3rd umpire</button><button class="btn" id="lvb" type="button" hidden>Stop camera</button><button class="btn" id="snap">Save picture</button>
   <button class="btn" id="clr">Clear ball mark</button>
   <button class="btn" id="rl">Reset lines</button>
   <button class="btn" id="mid" aria-pressed="true">Middle stump line: on</button><button class="btn" id="snd" aria-pressed="true">Sound: on</button><button class="btn" id="bcol">Ball: red</button><button class="btn" id="tuo" aria-pressed="true">Close calls to 3rd umpire: on</button><button class="btn" id="tup2" aria-pressed="false">3rd umpire phone: off</button>
@@ -276,9 +278,9 @@ function draw(){ov.setAttribute('viewBox','0 0 '+W+' '+H);ov.textContent='';cons
  if(L.mid){const mx=(xAt(L.a,.5)+xAt(L.b,.5))/2;g.appendChild(el('line',{x1:mx*W,y1:0,x2:mx*W,y2:H,stroke:'#ffd86b','stroke-width':sw*.6,'stroke-dasharray':(14/z)+' '+(10/z),opacity:.85}))}
  ['a','b'].forEach(k=>{const[p,q]=L[k];const x1=xAt(L[k],0)*W,x2=xAt(L[k],1)*W;
   g.appendChild(el('line',{x1,y1:0,x2,y2:H,stroke:'#000',opacity:.45,'stroke-width':sw+3/z}));
-  g.appendChild(el('line',{x1,y1:0,x2,y2:H,stroke:'#fff','stroke-width':sw}));
+  g.appendChild(el('line',{x1,y1:0,x2,y2:H,stroke:scCol('#fff'),'stroke-width':SC.on&&SC.st?sw*1.4:sw}));
   if(mode==='lines')[p,q].forEach((pt,i)=>{const c=el('circle',{cx:pt.x*W,cy:pt.y*H,r:hr,fill:'rgba(245,179,1,.18)',stroke:'#f5b301','stroke-width':sw*.8,'data-h':k+i,style:'cursor:grab'});g.appendChild(c);g.appendChild(el('circle',{cx:pt.x*W,cy:pt.y*H,r:vr,fill:'#f5b301','pointer-events':'none'}))})});
- {const c=L.c,y1=yAt(c,0)*H,y2=yAt(c,1)*H;g.appendChild(el('line',{x1:0,y1,x2:W,y2,stroke:'#000',opacity:.4,'stroke-width':sw+2/z}));g.appendChild(el('line',{x1:0,y1,x2:W,y2,stroke:'#38bdf8','stroke-width':sw*.8,'stroke-dasharray':(18/z)+' '+(8/z)}));const tl=el('text',{x:12/z+6,y:Math.min(y1,y2)-10/z,fill:'#7dd3fc','font-size':26/z,'font-weight':800,'font-family':'Inter,sans-serif','paint-order':'stroke',stroke:'#000','stroke-width':4/z});tl.textContent='Crease';g.appendChild(tl);
+ {const c=L.c,y1=yAt(c,0)*H,y2=yAt(c,1)*H;g.appendChild(el('line',{x1:0,y1,x2:W,y2,stroke:'#000',opacity:.4,'stroke-width':sw+2/z}));g.appendChild(el('line',{x1:0,y1,x2:W,y2,stroke:scCol('#38bdf8'),'stroke-width':SC.on&&SC.st?sw*1.2:sw*.8,'stroke-dasharray':(18/z)+' '+(8/z)}));const tl=el('text',{x:12/z+6,y:Math.min(y1,y2)-10/z,fill:'#7dd3fc','font-size':26/z,'font-weight':800,'font-family':'Inter,sans-serif','paint-order':'stroke',stroke:'#000','stroke-width':4/z});tl.textContent='Crease';g.appendChild(tl);
   if(mode==='lines')c.forEach((pt,i)=>{g.appendChild(el('circle',{cx:pt.x*W,cy:pt.y*H,r:hr,fill:'rgba(56,189,248,.18)',stroke:'#38bdf8','stroke-width':sw*.8,'data-h':'c'+i,style:'cursor:grab'}));g.appendChild(el('circle',{cx:pt.x*W,cy:pt.y*H,r:vr,fill:'#38bdf8','pointer-events':'none'}))})}
  if(track&&track.length){track.forEach((p,i)=>g.appendChild(el('circle',{cx:p.x*W,cy:p.y*H,r:(5+i*0)/Math.max(1,z*.7),fill:'#22d3ee',stroke:'#000','stroke-width':1.5/z,opacity:.9})))}
  if(ball){const bx=ball.x*W,by=ball.y*H,r=18/Math.max(1,z*.8);
@@ -482,7 +484,7 @@ async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.
  if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
- LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
+ LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
 function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  const app=/WideCheckApp/.test(navigator.userAgent);let m;
  if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
@@ -572,11 +574,30 @@ async function autoSetup(){ac();if(!url){await liveStart();if(!LV)return;await n
  const res=[];for(let k=0;k<3;k++){cx.drawImage(vid,0,0,W2,H2);let r=null;try{r=autoDetect(cx.getImageData(0,0,W2,H2).data,W2,H2)}catch(e){}if(r)res.push(r);if(k<2)await new Promise(q=>setTimeout(q,250))}
  let r=null;if(res.length){res.sort((a,b)=>a.stumpX-b.stumpX);r=res[res.length>>1]}
  if(r){AS_UNDO=JSON.parse(JSON.stringify(L));L.a=r.a;L.b=r.b;L.c=r.c;keep();draw()}
- autoShow(r)}
+ autoShow(r);if(LV)scStart()}
 function autoShow(r){const b=$('asr'),items=autoReport(r);
  $('asl').innerHTML=items.map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('');
  $('asu').hidden=!(r&&AS_UNDO);b.hidden=false;try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
-function liveStop(){if(!LV)return;setTimeout(umpBar,0);try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
+// ---- Live setup check: lines go green when everything is right, red when not ----
+const SC={on:false,st:null,hist:[],tm:0,busy:false};
+function scCol(d){return SC.on&&SC.st?(SC.st==='g'?'#22c55e':'#ef4444'):d}
+function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
+function scStop(){SC.on=false;SC.st=null;clearTimeout(SC.tm);$('scb').hidden=true;$('lvbad').style.visibility='';$('scg').hidden=!LV;draw()}
+function scBan(c,t,sub){$('lvbad').style.visibility='hidden';const b=$('scb');b.className='scb '+c;$('scbt').textContent=t;$('scbs').textContent=sub||'';b.hidden=false}
+function scCheck(r){if(!r)return{ok:false,why:'Can\'t see the stumps, the crease and both tapes. Keep all of them in the picture and ask players to stand clear.'};
+ const items=autoReport(r).slice(1),bad=items.find(o=>!o.ok);if(bad)return{ok:false,why:bad.t,items};
+ const yc=r.creaseY,gap=Math.max(.01,xAt(r.b,yc)-xAt(r.a,yc)),ea=(xAt(L.a,yc)-xAt(r.a,yc))/gap,eb=(xAt(L.b,yc)-xAt(r.b,yc))/gap,ec=(yAt(L.c,r.stumpX)-yc);
+ if(Math.abs(ea)>.08||Math.abs(eb)>.08||Math.abs(ec)>.035){const w=Math.abs(ec)>.035?'crease':Math.abs(ea)>=Math.abs(eb)?'left wide':'right wide';return{ok:false,why:'The '+w+' line on the screen is not on the tape. Tap Auto setup again, or drag it with Move lines.',items,mis:true}}
+ return{ok:true,items}}
+async function scRun(){if(!SC.on)return;if(!LV){scStop();return}
+ if(!SC.busy&&vid.videoWidth){SC.busy=true;try{const W2=960,H2=Math.round(W2*vid.videoHeight/vid.videoWidth);if(!SC.cv){SC.cv=document.createElement('canvas')}SC.cv.width=W2;SC.cv.height=H2;const cx=SC.cv.getContext('2d',{willReadFrequently:true});cx.drawImage(vid,0,0,W2,H2);let r=null;try{r=autoDetect(cx.getImageData(0,0,W2,H2).data,W2,H2)}catch(e){}
+  const c=scCheck(r);SC.hist.push(c.ok);if(SC.hist.length>3)SC.hist.shift();
+  const prev=SC.st;if(c.ok&&SC.hist.length>=2&&SC.hist.slice(-2).every(Boolean))SC.st='g';else if(!c.ok&&(SC.hist.length>=2&&!SC.hist[SC.hist.length-2]||SC.st!=='g'))SC.st='r';
+  if(SC.st==='g')scBan('g','✓ SETUP GOOD','Stumps, crease and both tapes match the lines. Tap “Done, start watching”.');else if(SC.st==='r')scBan('r','✗ NOT RIGHT YET',c.why);
+  if(prev!==SC.st){draw();if(SC.st==='g')try{chime()}catch(e){}}
+  if(!$('asr').hidden&&c.items)$('asl').innerHTML=[{ok:c.ok,t:c.ok?'Everything is right. The lines are green.':c.why}].concat(c.items.filter(o=>o.t!==c.why)).map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('')}finally{SC.busy=false}}
+ SC.tm=setTimeout(scRun,900)}
+function liveStop(){if(!LV)return;scStop();$('scg').hidden=true;setTimeout(umpBar,0);try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
 function loop(){if(!LV)return;const cb=(n,md)=>{if(LV){let t=null;if(md){if(md.mediaTime>0)t=md.mediaTime;else if(md.captureTime>0)t=md.captureTime/1000}LV.ft=t}try{tick()}catch(e){}loop()};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb);else requestAnimationFrame(cb)}
 function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.stringify([L.a,L.b,L.c,vid.videoWidth,vid.videoHeight]);
  if(lv.key!==key){lv.key=key;lv.G=geo(vid.videoWidth,vid.videoHeight);lv.cv=document.createElement('canvas');lv.cv.width=lv.G.DW;lv.cv.height=lv.G.DH;lv.cx=lv.cv.getContext('2d',{willReadFrequently:true});lv.bg=null;lv.C=[];lv.T=[];lv.R=[];
@@ -589,7 +610,7 @@ function tick(){const lv=LV;if(!lv||!vid.videoWidth)return;const key=JSON.string
  if(lv.warm>0&&--lv.warm===0){$('lvbad').textContent='● LIVE · watching for the ball';$('lvbad').classList.remove('cal')}
  {let ft=lv.ft;if(ft==null||(lv.T.length&&lv.lastFt!=null&&!(ft>lv.lastFt&&ft-lv.lastFt<1)))ft=null;lv.lastFt=lv.ft;const tt=ft!=null&&lv.T.length&&lv.base!=null?lv.base+ft:now;if(ft!=null&&(lv.base==null||!lv.T.length))lv.base=now-ft;lv.C.push(cand);lv.T.push(ft!=null&&lv.base!=null?lv.base+ft:tt)}lv.rx.drawImage(vid,0,0,lv.rc.width,lv.rc.height);lv.R.push(lv.rx.getImageData(0,0,lv.rc.width,lv.rc.height));
  if(lv.C.length>90){lv.C.shift();lv.T.shift();lv.R.shift()}
- const n=lv.C.length;if(lv.paused||lv.hold||now<lv.cool||n<10||!lv.C.slice(-8).some(c=>c.length))return;
+ const n=lv.C.length;if(lv.paused||lv.hold||SC.on||now<lv.cool||n<10||!lv.C.slice(-8).some(c=>c.length))return;
  const r=analyze(lv.C.map((c,i)=>c.map(o=>({x:o.x,y:o.y,a:o.a,f:i}))),lv.T,G,true);
  if(!r||!r.hit)return;const P=r.pts,sp=P.length>1?Math.hypot((P[P.length-1].x-P[0].x)*G.vw,(P[P.length-1].y-P[0].y)*G.vh)/Math.max(1,P[P.length-1].f-P[0].f):0;
  if(sp<4*(G.vw/1280))return;
@@ -841,7 +862,7 @@ $('lvs').addEventListener('click',liveStart);{const BL={yellow:'yellow tennis',r
  $('pnew').addEventListener('click',()=>{const r=netNewRoom();try{localStorage.setItem('wc-room',r)}catch(e){}netConnect(r,'cam');pairOpen()});
  $('hwp').addEventListener('click',()=>hkPlay());$('tuw').addEventListener('click',()=>{ac();decideTU(true)});$('tun').addEventListener('click',()=>{ac();decideTU(false)});$('tup').addEventListener('click',()=>{if(!$('rpc').hidden)$('rpp').click();else{try{$('stg').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}})}
 {const m=location.hash.match(/tu=([a-z0-9]{6,20})/i);if(m){umpInit(m[1].toLowerCase())}else{let r=null,on=null;try{r=localStorage.getItem('wc-room');on=localStorage.getItem('wc-tuphone')}catch(e){}if(r&&on==='1')netConnect(r,'cam');netStatus()}}
-$('asb').addEventListener('click',autoSetup);$('asa').addEventListener('click',autoSetup);$('asc').addEventListener('click',()=>{$('asr').hidden=true});$('asu').addEventListener('click',()=>{if(AS_UNDO){L=AS_UNDO;AS_UNDO=null;keep();draw();$('asr').hidden=true}});
+$('asb').addEventListener('click',autoSetup);$('asa').addEventListener('click',autoSetup);$('asc').addEventListener('click',()=>{$('asr').hidden=true;scStop()});$('scg').addEventListener('click',()=>{ac();scStart()});$('asu').addEventListener('click',()=>{if(AS_UNDO){L=AS_UNDO;AS_UNDO=null;keep();draw();$('asr').hidden=true}});
 $('ucp').addEventListener('click',()=>pauseToggle());$('ucn').addEventListener('click',nextOver);$('uch').addEventListener('click',highBallCall);$('uco').addEventListener('click',()=>{ac();overturn()});$('drsb').addEventListener('click',drsAsk);
  $('mlop').addEventListener('click',()=>{LOG.over++;LOG.balls=0;logSave();logDraw()});$('mlom').addEventListener('click',()=>{LOG.over=Math.max(1,LOG.over-1);LOG.balls=0;logSave();logDraw()});
  $('mlbw').addEventListener('input',e=>{LOG.bowler=e.target.value.slice(0,24);logSave()});$('mlsh').addEventListener('click',logShare);
