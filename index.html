@@ -776,10 +776,10 @@ function chsImport(){let raw=null;try{raw=new URLSearchParams(location.search).g
 chsImport();
 function logSave(){try{localStorage.setItem('wc-log',JSON.stringify(LOG))}catch(e){}}
 function logNew(wide,by){const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),ov:LOG.over+'.'+(LOG.balls+1),bowler:LOG.bowler||'',app:wide,final:wide,by:by||'auto',review:null,revRes:null,note:''};
- LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();return it}
-function logSetFinal(it,wide,by,note){if(!it)return;const was=it.final;if(was!==wide){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
+ it.o=LOG.over;LOG.items.unshift(it);if(!wide)LOG.balls++;logSave();logDraw();autoOver();return it}
+function logSetFinal(it,wide,by,note){if(!it)return;const was=it.final;if(was!==wide&&(it.o==null||it.o===LOG.over)){if(was&&!wide)LOG.balls++;else if(!was&&wide)LOG.balls=Math.max(0,LOG.balls-1)}it.final=wide;it.by=by;if(note)it.note=note;
  if(it.review&&it.revRes==null&&by==='3rd umpire'){const changed=it.app!==wide;it.revRes=changed?'kept':'lost';if(!changed)LOG.rev[it.review]=Math.max(0,LOG.rev[it.review]-1)}
- logSave();logDraw()}
+ logSave();logDraw();autoOver()}
 // a call made by the app (live or recorded): remember it as the current ball
 function callMade(he,wide,rev,ballObj,clip){const it=logNew(wide,'auto');CUR={it,he,ball:ballObj,wide,by:'auto',final:null,at:Date.now()};if(clip)setTimeout(()=>{try{CLIPS.set(it.id,clip());if(CLIPS.size>12)CLIPS.delete(CLIPS.keys().next().value)}catch(e){}},400);umpBar();drsShow()}
 // overturn / high ball / third umpire -> final decision for the current ball
@@ -793,7 +793,9 @@ function highBallCall(){ac();if(CUR&&Date.now()-CUR.at<120000){if(TUON&&!(TU&&TU
  const it=logNew(true,'high ball');it.note='Ball above the stumps';logSave();logDraw();announceBy(true,'High ball.')}
 function pauseToggle(force){if(!LV)return;const p=force!=null?force:!LV.paused;LV.paused=p;if(!p){LV.C=[];LV.T=[];LV.R=[];LV.cool=performance.now()/1000+1.5}
  const b=$('lvbad');if(b)b.textContent=p?'⏸ PAUSED · tap Resume':'● LIVE · watching for the ball';b&&b.classList.toggle('pz',p);umpBar();if(SND)speak(p?'Paused.':'Watching.')}
-function nextOver(){LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'))}
+function autoOver(){clearTimeout(autoOver.t);if(LOG.balls<6)return;autoOver.t=setTimeout(()=>{if(LOG.balls<6)return;if(TU&&TU.pending){autoOver();return}
+ const by=LOG.bowler;nextOver();umpMsg('Over complete'+(by?' ('+by+')':'')+'. Now over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the next bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'));if(SND)setTimeout(()=>speak('Over complete.'),300)},7000)}
+function nextOver(){clearTimeout(autoOver.t);LOG.over++;LOG.balls=0;logSave();logDraw();if(LV)pauseToggle(true);umpMsg('Over '+LOG.over+'. '+((LOG.bowlers||[]).length?'Tap the bowler, then Resume.':'Change the bowler name below if needed, then tap Resume.'))}
 function umpMsg(t){const m=$('umsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(umpMsg.t);umpMsg.t=setTimeout(()=>{m.hidden=true},6000)}
 function umpBar(){const b=$('lvc');if(!b)return;b.hidden=!LV;if(!LV)return;{const uc=$('ubc');if(uc){bowlerChips(uc);uc.hidden=!(LV.paused&&(LOG.bowlers||[]).length)}}$('ucp').textContent=LV.paused?'▶ Resume':'⏸ Pause';$('ucp').classList.toggle('pri',!!LV.paused);
  $('uco').disabled=!CUR;$('uov').textContent='Over '+LOG.over+' · ball '+Math.min(6,LOG.balls+1)}
