@@ -540,7 +540,7 @@ async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.
  if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
- LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
+ LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;clearTimeout(liveStart.as);liveStart.as=setTimeout(()=>{try{if(!LV||SC.on||(TU&&TU.pending))return;let at=0;try{at=+localStorage.getItem('wc-setup-at')||0}catch(e){}if(Date.now()-at<12*3600e3){scStart();SC.auto=true}else{SC.autoNext=true;autoSetup()}}catch(e){}},2500);$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
 function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  const app=/WideCheckApp/.test(navigator.userAgent);let m;
  if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
@@ -638,7 +638,7 @@ function autoShow(r){const b=$('asr'),items=autoReport(r);
 // ---- Live setup check: lines go green when everything is right, red when not ----
 const SC={on:false,st:null,hist:[],tm:0,busy:false};
 function scCol(d){return SC.on&&SC.st?(SC.st==='g'?'#22c55e':'#ef4444'):d}
-function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
+function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];SC.gn=0;SC.t0=Date.now();SC.auto=!!SC.autoNext;SC.autoNext=false;$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
 function scStop(){SC.on=false;SC.st=null;clearTimeout(SC.tm);$('scb').hidden=true;$('lvbad').style.visibility='';$('scg').hidden=!LV;draw()}
 function scBan(c,t,sub){$('lvbad').style.visibility='hidden';const b=$('scb');b.className='scb '+c;$('scbt').textContent=t;$('scbs').textContent=sub||'';b.hidden=false}
 function scCheck(r){if(!r)return{ok:false,why:'Can\'t see the stumps, the crease and both tapes. Keep all of them in the picture and ask players to stand clear.'};
@@ -651,7 +651,10 @@ async function scRun(){if(!SC.on)return;if(!LV){scStop();return}
   const c=scCheck(r);SC.hist.push(c.ok);if(SC.hist.length>3)SC.hist.shift();
   const prev=SC.st;if(c.ok&&SC.hist.length>=2&&SC.hist.slice(-2).every(Boolean))SC.st='g';else if(!c.ok&&(SC.hist.length>=2&&!SC.hist[SC.hist.length-2]||SC.st!=='g'))SC.st='r';
   if(SC.st==='g'&&r&&r.bars>=3)try{bodyRefSet(bodySnap())}catch(e){}
-  if(SC.st==='g')scBan('g','✓ SETUP GOOD','Stumps, crease and both tapes match the lines. Tap “Done, start watching”.');else if(SC.st==='r')scBan('r','✗ NOT RIGHT YET',c.why);
+  SC.gn=SC.st==='g'&&c.ok?(SC.gn||0)+1:0;
+  if(SC.st==='g')scBan('g','✓ SETUP GOOD',SC.gn>=3?'Starting to watch for the ball…':'Stumps, crease and both tapes match the lines. Hold still: starting by itself in a moment.');
+  if(SC.gn>=3){setTimeout(()=>{if(SC.on&&SC.st==='g'){try{localStorage.setItem('wc-setup-at',String(Date.now()))}catch(e){}$('asr').hidden=true;scStop();umpMsg('Setup good. Watching for the ball.');if(SND)speak('Setup good. Watching for the ball.')}},600)}
+  else if(SC.auto&&Date.now()-SC.t0>20000&&SC.st!=='g'){$('asr').hidden=true;scStop();umpMsg('Setup not confirmed: check the lines on the screen. Watching for the ball anyway.');if(SND)speak('Setup not confirmed. Watching anyway.')}else if(SC.st==='r')scBan('r','✗ NOT RIGHT YET',c.why);
   if(prev!==SC.st){draw();if(SC.st==='g')try{chime()}catch(e){}}
   if(!$('asr').hidden&&c.items)$('asl').innerHTML=[{ok:c.ok,t:c.ok?'Everything is right. The lines are green.':c.why}].concat(c.items.filter(o=>o.t!==c.why)).map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('')}finally{SC.busy=false}}
  SC.tm=setTimeout(scRun,900)}
