@@ -322,6 +322,36 @@ function highBall(pts,hit,T,cf){try{if(!pts||!hit||!vid.videoWidth)return false;
  const yc=yAt(L.c,hit.x),gpx=Math.abs(xAt(L.b,yc)-xAt(L.a,yc))*vw;if(gpx<8)return false;
  const yTop=yc-(1.0/1.72)*gpx/vh,tc=T[cf]!=null?T[cf]:null;if(tc==null)return false;
  return pts.some(p=>T[p.f]!=null&&T[p.f]>=tc-0.02&&T[p.f]<=tc+0.3&&p.y<yTop)}catch(e){return false}}
+// A ball that pitches close to the batter is still in the air (rising) at the crease. Seen from behind the bowler it
+// looks as if it reached the crease early, before it finished turning, so the sideways reading can be well off.
+// Unless the ball is far from the line, such a ball goes to the third umpire instead of being called.
+function airLate(r){try{const P=(r.pts||[]).filter(p=>p&&isFinite(p.y)&&isFinite(p.x));if(P.length<5||!r.hit)return false;const hy=r.hit.y;let ci=P.findIndex(p=>p.y<=hy);if(ci<0)ci=P.length-1;if(ci<3)return false;
+ const k=Math.min(3,ci),a=P[ci-k],b=P[ci],df=Math.max(1,b.f-a.f);
+ const xa=xAt(L.a,hy),xb=xAt(L.b,hy),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),x=r.hit.x,mid=(lo+hi)/2;
+ const v=(b.x-a.x)/df/gap,inside=x>=lo&&x<=hi,m=inside?Math.min(x-lo,hi-x)/gap:(x<lo?lo-x:x-hi)/gap;
+ const out=Math.sign(x-mid)||1,toward=inside?Math.sign(v)===out:Math.sign(v)===-out;
+ airLate.dbg={v:+v.toFixed(3),m:+m.toFixed(3),inside,toward};return toward&&Math.abs(v)*7>=m}catch(e){return false}}
+// Where the ball REALLY was when it reached the crease. On screen a ball in the air reaches the crease line early.
+// The pitching point is on the ground, so its distance from the crease is known; with the ball's speed that gives
+// the real moment it reaches the crease, and its sideways position then.
+function crossFix(P){try{const ix=(l1,l2)=>{const[x1,y1]=[l1[0].x,l1[0].y],[x2,y2]=[l1[1].x,l1[1].y],[x3,y3]=[l2[0].x,l2[0].y],[x4,y4]=[l2[1].x,l2[1].y],d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(d)<1e-9)return null;const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/d;return{x:x1+t*(x2-x1),y:y1+t*(y2-y1)}};
+ const V=ix(L.a,L.b);if(!V)return null;let camd=4;try{camd=parseFloat(localStorage.getItem('wc-camd'))||4}catch(e){}const D=camd+1.22+17.68;
+ let ci=P.findIndex(p=>p.y<=yAt(L.c,p.x));if(ci<0)ci=P.length-1;let bi=-1;
+ for(let j=ci-1;j>0;j--){if(j+1<P.length&&P[j].y>=P[j-1].y&&P[j].y>=P[j+1].y&&P[j].y-P[Math.min(P.length-1,j+2)].y>.004){bi=j;break}}if(bi<0)return null;
+ const B=P[bi],ycb=yAt(L.c,B.x);if(!(B.y>V.y&&ycb>V.y))return null;const zb=D*(ycb-V.y)/(B.y-V.y),d2=D-zb;if(!(d2>.3&&d2<9))return null;
+ let v=(17.68-d2)/Math.max(1e-3,B.t-P[0].t);const vok=v>=12&&v<=32;if(!vok)v=20;const tc=B.t+d2/v,post=P.slice(bi);if(post.length<3)return null;
+ const n=post.length,mt=post.reduce((a,p)=>a+p.t,0)/n,mx=post.reduce((a,p)=>a+p.x,0)/n;let st=0,sk=0;post.forEach(p=>{st+=(p.t-mt)**2;sk+=(p.t-mt)*(p.x-mx)});const k=sk/(st||1e-9);
+ const xc=mx+k*(tc-mt),extra=(tc-post[n-1].t)*30;if(extra>8||extra<-4)return null;
+ const yc=yAt(L.c,xc),lo=xAt(L.a,yc),hi=xAt(L.b,yc);if(!(hi>lo))return null;return{xc,yc,X:(xc-(lo+hi)/2)/(hi-lo)*1.72,vok,d2:+d2.toFixed(2),v:+v.toFixed(1)}}catch(e){return null}}
+// Decide wide / not wide / third umpire, using both the screen reading and the real-crease estimate. When unsure: third umpire.
+function wcDecide(r,T){const out={hit:r.hit,sure:r.sure,air:false,corr:null,dec:'review'};try{
+ const P=(r.pts||[]).filter(p=>p&&isFinite(p.x)&&isFinite(p.y)).map(p=>({f:p.f,x:p.x,y:p.y,t:(T&&T[p.f]!=null)?T[p.f]:p.f/30}));if(!r.hit||P.length<4){out.sure=false;return out}
+ const near=P.filter(p=>Math.abs(p.y-yAt(L.c,p.x))<.035).length>=2,tw=airLate(r);out.air=tw;
+ const hy=r.hit.y,xa=xAt(L.a,hy),xb=xAt(L.b,hy),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),x=r.hit.x,outO=x<lo||x>hi,pc=outO?(x<lo?lo-x:x-hi)/gap:Math.min(x-lo,hi-x)/gap;
+ const c=crossFix(P);out.corr=c;let dec='review';
+ if(near&&r.sure){if(c){const mg=Math.abs(c.X)-.86,Hm=c.vok?.18:.25,Lm=c.vok?-.25:-.4;if(mg>Hm)dec='wide';else if(mg<Lm)dec='not';else if(!tw&&!outO&&mg<0&&pc>=.2)dec='not';else if(!tw&&outO&&mg>0&&pc>=.1)dec='wide'}
+  else{if(!tw&&!outO&&pc>=.25)dec='not';else if(!tw&&outO&&pc>=.15)dec='wide'}}
+ out.dec=dec;if(c)out.hit={x:c.xc,y:c.yc};out.sure=dec!=='review'}catch(e){out.sure=false}wcDecide.last=out;return out}
 function closeCall(){if(!ball)return false;const xa=xAt(L.a,ball.y),xb=xAt(L.b,ball.y),lo=Math.min(xa,xb),hi=Math.max(xa,xb),gap=Math.max(1e-6,hi-lo),m2=ball.x<lo?lo-ball.x:ball.x>hi?ball.x-hi:Math.min(ball.x-lo,hi-ball.x);return m2/gap<.1||!!(auto&&auto.ball===ball&&(!auto.sure||auto.high))}
 function reviewTone(quiet){if(!SND)return;const a=ac();if(a){const t=a.currentTime+.02;[[784,0],[587,.35],[784,.7],[587,1.05]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+.32);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}if(!quiet)setTimeout(()=>speak('Close call. Third umpire review.'),1450)}
 function openTU(hiEntry){if(!ball)return;const app=($('vt').textContent==='Third umpire'&&TU&&TU.app)?TU.app:$('vt').textContent+' '+(($('vs').textContent.match(/\((\d+)%/)||[])[1]?'('+$('vs').textContent.match(/\((\d+)%/)[1]+'% from the line)':'');
@@ -382,7 +412,7 @@ function seekTo(t){return new Promise(res=>{let done=false;const f=()=>{if(done)
 function ln(p,q){return[{x:p.x,y:p.y},{x:q.x,y:q.y}]}
 async function run(){if(!url||url==='live'||busy||!vid.duration)return;vid.pause();busy='Reading the video…';stop=false;track=null;auto=null;ball=null;draw();
  try{const r=await detect();if(stop){busy=false;draw();return}busy=false;
-  if(r&&r.hit){auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();try{hkShow(r.pts,r.hit,r.T,$('vd').classList.contains('w'),ball)}catch(e){}try{callMade(null,$('vd').classList.contains('w'),false,ball,null)}catch(e){}if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
+  if(r&&r.hit){const dd=wcDecide(r,r.T);r.hit=dd.hit;auto={ball:{x:r.hit.x,y:r.hit.y},sure:dd.sure,air:dd.air,dec:dd.dec};ball=auto.ball;track=r.pts;step(3);await seekTo(r.t);$('mbadge').hidden=true;draw();try{hkShow(r.pts,r.hit,r.T,$('vd').classList.contains('w'),ball)}catch(e){}try{callMade(null,$('vd').classList.contains('w'),false,ball,null)}catch(e){}if(TUON&&closeCall()){reviewTone();openTU(null)}else announce($('vd').classList.contains('w'))}
   else{auto={fail:r&&r.msg||'Could not find the ball clearly. Step to the frame where the ball passes the batter and tap it.'};track=r&&r.pts&&r.pts.length?r.pts:null;$('mbadge').hidden=mode!=='mark'}
  }catch(e){busy=false;auto={fail:'Could not read this video automatically. Tap the ball by hand.'}}
  draw()}
@@ -682,21 +712,21 @@ function bodyCut(im){bodyCut.why='noref';if(!im||!BODY.ref||im.width!==BODY.w||i
 function bodyPack(bits){let s='';for(let i=0;i<bits.length;i+=8){let v=0;for(let k=0;k<8;k++)v|=(bits[i+k]?1:0)<<k;s+=String.fromCharCode(v)}return btoa(s)}
 function bodyUnpack(sil){const s=atob(sil.b),n=sil.w*sil.h,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=(s.charCodeAt(i>>3)>>(i&7))&1;return a}
 // the real batter: his own picture from the camera, cut out with smooth edges
-function bodyCanvas(sil,ghost){const key=sil.b+(sil.img||'').length;bodyCanvas.m=bodyCanvas.m||new Map();const hit=bodyCanvas.m.get(key);if(hit&&hit.ready)return hit;if(hit)return null;
+function bodyCanvas(sil,ghost,shadow){const key=sil.b+(sil.img||'').length+(shadow?'S':'');bodyCanvas.m=bodyCanvas.m||new Map();const hit=bodyCanvas.m.get(key);if(hit&&hit.ready)return hit;if(hit)return null;
  const out={pad:2,ready:false};bodyCanvas.m.set(key,out);if(bodyCanvas.m.size>8)bodyCanvas.m.delete(bodyCanvas.m.keys().next().value);
  const a=bodyUnpack(sil),U=6,w=sil.w,h=sil.h,pad=2,W2=(w+pad*2)*U,H2=(h+pad*2)*U;
  const build=pic=>{const m=document.createElement('canvas');m.width=w+pad*2;m.height=h+pad*2;const mx=m.getContext('2d'),md=mx.createImageData(m.width,m.height);for(let i=0;i<a.length;i++)if(a[i]){const y=(i/w|0)+pad,x=i%w+pad,j=(y*m.width+x)*4;md.data[j]=md.data[j+1]=md.data[j+2]=255;md.data[j+3]=255}mx.putImageData(md,0,0);
   const al=document.createElement('canvas');al.width=W2;al.height=H2;const ax=al.getContext('2d',{willReadFrequently:true});ax.imageSmoothingEnabled=true;ax.imageSmoothingQuality='high';ax.filter='blur('+(U*.8)+'px)';ax.drawImage(m,0,0,W2,H2);ax.filter='none';
   const d=ax.getImageData(0,0,W2,H2),D=d.data;for(let i=3;i<D.length;i+=4){const v=D[i];D[i]=v<105?0:v>150?255:Math.round((v-105)/45*255)}ax.putImageData(d,0,0);
   const c=document.createElement('canvas');c.width=W2;c.height=H2;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  if(pic){x.filter='contrast(1.08) saturate(1.15)';x.drawImage(pic,pad*U,pad*U,w*U,h*U);x.filter='none'}else{const g=x.createLinearGradient(0,0,W2,H2);g.addColorStop(0,'#e6ecf7');g.addColorStop(1,'#93a5c4');x.fillStyle=g;x.fillRect(0,0,W2,H2)}
+  if(shadow){x.fillStyle='#14261a';x.fillRect(0,0,W2,H2)}else if(pic){x.filter='contrast(1.08) saturate(1.15)';x.drawImage(pic,pad*U,pad*U,w*U,h*U);x.filter='none'}else{const g=x.createLinearGradient(0,0,W2,H2);g.addColorStop(0,'#e6ecf7');g.addColorStop(1,'#93a5c4');x.fillStyle=g;x.fillRect(0,0,W2,H2)}
   x.globalCompositeOperation='destination-in';x.drawImage(al,0,0);x.globalCompositeOperation='source-over';out.c=c;out.ready=true;try{hkRedraw()}catch(e){}};
- if(sil.img){const im=new Image();im.onload=()=>build(im);im.onerror=()=>build(null);im.src=sil.img}else build(null);return null}
-function bodyDraw(x,sil,X,Y,k,ghost){if(!sil)return;const o=bodyCanvas(sil,ghost);if(!o)return;const ppx=sil.wm/sil.w,px=X(sil.xm-o.pad*ppx),py=Y(sil.hm+o.pad*ppx),pw=(sil.wm+2*o.pad*ppx)*k,ph=(sil.hm+2*o.pad*ppx)*k;
+ if(sil.img&&!shadow){const im=new Image();im.onload=()=>build(im);im.onerror=()=>build(null);im.src=sil.img}else build(null);return bodyCanvas.m.get(key).ready?bodyCanvas.m.get(key):null}
+function bodyDraw(x,sil,X,Y,k,ghost,shadow){if(!sil)return;const o=bodyCanvas(sil,ghost,shadow);if(!o)return;const ppx=sil.wm/sil.w,px=X(sil.xm-o.pad*ppx),py=Y(sil.hm+o.pad*ppx),pw=(sil.wm+2*o.pad*ppx)*k,ph=(sil.hm+2*o.pad*ppx)*k;
  x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
  // ground shadow
  x.beginPath();x.ellipse(X(sil.fx),Y(0),Math.max(8,sil.wm*.6*k),Math.max(3,.05*k),0,0,7);x.fillStyle=ghost?'rgba(0,0,0,.12)':'rgba(0,0,0,.3)';x.fill();
- if(ghost){x.globalAlpha=.38}else{x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=Math.max(5,k*.03)}
+ if(shadow){x.globalAlpha=ghost?.25:.72}else if(ghost){x.globalAlpha=.38}else{x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=Math.max(5,k*.03)}
  x.drawImage(o.c,px,py,pw,ph);x.restore()}
 // ---- Ball-tracking view (DRS-style) ----
 const HK={data:null,t0:0,raf:0};
@@ -789,7 +819,7 @@ function hkFront(){const c=$('hwf');if(!c||!HK.data)return;const x=c.getContext(
  const t=state==='review'?'THIRD UMPIRE':state==='wide'?'WIDE':'NOT WIDE',tc=state==='review'?'#f5be28':state==='wide'?'#e53935':'#1f9d55';x.font='800 '+Math.round(bh*.48)+'px system-ui,sans-serif';const t2=x.measureText(t).width;x.fillStyle=tc;x.fillRect(W*.965-t2-W*.04,bh*.15,t2+W*.04,bh*.7);x.fillStyle='#fff';x.fillText(t,W*.965-t2-W*.02,bh*.52);
  x.font='500 17px system-ui,sans-serif';x.fillStyle='rgba(219,227,247,.8)';x.textBaseline='alphabetic';x.fillText(d.body&&d.body.c?'Batter from the camera picture as the ball passed (faded: where he stood at release). Ball height is approximate.':'The call uses the sideways position at the crease; ball height is approximate.',W*.035,H-14)}
 function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height,d=HK.data,ZC=d.ZC,ZS=ZC+1.22;
- const cam={x:0,y:3.4,z:ZC-11.5},tg={x:0,y:.15,z:ZC+.3};let fx=tg.x-cam.x,fy=tg.y-cam.y,fz=tg.z-cam.z;const fl=Math.hypot(fx,fy,fz);fx/=fl;fy/=fl;fz/=fl;
+ const cam={x:0,y:2.6,z:ZC-8.6},tg={x:0,y:.85,z:ZC+.4};let fx=tg.x-cam.x,fy=tg.y-cam.y,fz=tg.z-cam.z;const fl=Math.hypot(fx,fy,fz);fx/=fl;fy/=fl;fz/=fl;
  let rx=fz,ry=0,rz=-fx;const rl=Math.hypot(rx,rz);rx/=rl;rz/=rl;const ux=-(ry*fz-rz*fy),uy=-(rz*fx-rx*fz),uz=-(rx*fy-ry*fx),F=W*1.25;
  const P=(X,Y,Z)=>{const dx=X-cam.x,dy=Y-cam.y,dz=Z-cam.z,xc=dx*rx+dy*ry+dz*rz,yc=dx*ux+dy*uy+dz*uz,zc=dx*fx+dy*fy+dz*fz;return[W/2+F*xc/zc,H*.42-F*yc/zc,zc]};
  const poly=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1],p[2]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.fillStyle=fill;x.fill()};
@@ -805,17 +835,19 @@ function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height
  if(done&&state!=='review'){quad(-1.52,-d.XW,ZC-1.2,ZS,state==='wide'&&d.side==='left'?red+'.30)':'rgba(255,255,255,.06)');quad(d.XW,1.52,ZC-1.2,ZS,state==='wide'&&d.side==='right'?red+'.30)':'rgba(255,255,255,.06)');if(state==='ok')quad(-d.XW,d.XW,ZC-.06,ZC+.06,grn+'.55)')}
  // creases
  quad(-1.6,1.6,ZC-.03,ZC+.03,'#f5f5f5');quad(-1.6,1.6,ZC-17.68-.03,ZC-17.68+.03,'#f5f5f5');
+ quad(-1.32,1.32,ZS-.025,ZS+.025,'rgba(245,245,245,.85)');for(const s of[-1,1])quad(s*1.32-.025,s*1.32+.025,ZC-.6,ZS+1.0,'rgba(245,245,245,.85)');
+ quad(-.115,.115,ZC-6,ZS,'rgba(70,90,200,.22)');
 
  // your tape: wide lines beside the stumps, plus the app's extension to the crease
  for(const s of[-1,1]){quad(s*d.XW-.03,s*d.XW+.03,ZS-1.0,ZS,'#ffffff');for(let z=ZS-1.0;z>ZC-1.0;z-=.24)quad(s*d.XW-.012,s*d.XW+.012,z-.12,z,'rgba(255,255,255,.55)')}
  // stumps
- for(const sx of[-.115,0,.115]){const a=P(sx-.02,0,ZS),b=P(sx+.02,.71,ZS);x.fillStyle='#f3efe4';x.fillRect(a[0],b[1],Math.max(2,b[0]-a[0]),a[1]-b[1])}
+ for(const sx of[-.115,0,.115]){const a=P(sx-.02,0,ZS),b=P(sx+.02,.71,ZS);x.fillStyle='#f3efe4';x.fillRect(a[0],b[1],Math.max(2,b[0]-a[0]),a[1]-b[1]);for(const yy of[.45,.58]){const c1=P(sx-.02,yy,ZS),c2=P(sx+.02,yy+.05,ZS);x.fillStyle='#c62828';x.fillRect(c1[0],c2[1],Math.max(2,c2[0]-c1[0]),Math.max(1,c1[1]-c2[1]))}}
  {const a=P(-.13,.72,ZS),b=P(.13,.74,ZS);x.fillStyle='#f3efe4';x.fillRect(a[0],b[1],b[0]-a[0],Math.max(2,a[1]-b[1]))}
  // see-through wide-line walls at the crease (like TV wide reviews)
  for(const s of[-1,1]){const a=P(s*d.XW,0,ZC),b=P(s*d.XW,1.25,ZC),a2=P(s*d.XW,0,ZC+.9),b2=P(s*d.XW,1.25,ZC+.9);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b2[0],b2[1]);x.lineTo(a2[0],a2[1]);x.closePath();x.fillStyle='rgba(255,255,255,.10)';x.fill();x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.stroke()}
- if(d.body&&d.body.c){const o=P(0,0,ZC+.3),k=F/o[2];bodyDraw(x,d.body.c,m=>P(m,0,ZC+.3)[0],m=>o[1]-m*k,k,false)}
+ if(d.body&&d.body.c){const o=P(0,0,ZC+.3),k=F/o[2];bodyDraw(x,d.body.c,m=>P(m,0,ZC+.3)[0],m=>o[1]-m*k,k,false,true)}
  // ball path
- const pts=d.path.filter(p=>p.Z>ZC-10.5),n=pts.length;if(n<2)return;const L=Math.max(1,Math.floor(prog*(n-1)*1000)/1000);
+ const pts=d.path.filter(p=>p.Z>cam.z+1.2),n=pts.length;if(n<2)return;const L=Math.max(1,Math.floor(prog*(n-1)*1000)/1000);
  const at=k=>{const i=Math.min(n-2,Math.floor(k)),r=k-i,a=pts[i],b=pts[i+1];return{X:a.X+(b.X-a.X)*r,Y:a.Y+(b.Y-a.Y)*r,Z:a.Z+(b.Z-a.Z)*r}};
  const seg=[];for(let k=0;k<=L*(n-1)+1e-9;k+=.25)seg.push(at(Math.min(k,n-1-1e-6)));seg.push(at(Math.min(L*(n-1),n-1-1e-6)));
  x.lineCap='round';x.lineJoin='round';
@@ -1026,7 +1058,7 @@ function dl(href,name){const a=document.createElement('a');a.href=href;a.downloa
 (function(){try{if(!navigator.getBattery)return;navigator.getBattery().then(b=>{let warned=1;const up=()=>{const pc=Math.round(b.level*100),el=$('ubat');if(el){el.textContent='🔋 '+pc+'%'+(b.charging?' ⚡':'');el.className='ubat'+(pc<=20&&!b.charging?' low':'')}
   if(!b.charging&&LV){const lv=pc<=10?.1:pc<=20?.2:1;if(lv<warned){warned=lv;speak('Battery low. '+pc+' percent.');umpMsg('Battery is at '+pc+'%. Plug in a power bank.')}}};b.addEventListener('levelchange',up);b.addEventListener('chargingchange',up);up();setInterval(up,60000)})}catch(e){}})();
 
-function liveCall(r,n){const lv=LV;auto={ball:{x:r.hit.x,y:r.hit.y},sure:r.sure};ball=auto.ball;track=r.pts;lv.cool=performance.now()/1000+3;step(3);draw();
+function liveCall(r,n){const lv=LV;const dd=wcDecide(r,lv.T);r.hit=dd.hit;auto={ball:{x:r.hit.x,y:r.hit.y},sure:dd.sure,air:dd.air,dec:dd.dec};ball=auto.ball;track=r.pts;lv.cool=performance.now()/1000+3;step(3);draw();
  const wide=$('vd').classList.contains('w'),rev=TUON&&closeCall();if(!rev)announce(wide);else reviewTone();
 const Tsnap=lv.T.slice();let body=null;try{liveCall.bw=[];const ic=Math.max(0,Math.min(lv.R.length-1,r.cf)),is=Math.max(0,r.pts[0].f-3);const c=bodyCut(lv.R[ic]);liveCall.bw.push(bodyCut.why);const st=bodyCut(lv.R[is]);liveCall.bw.push(bodyCut.why);if(c)body={c,s:st}}catch(e){liveCall.bw.push(String(e))}
 try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball,body)}catch(e){}
