@@ -67,7 +67,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
 .badge{position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;pointer-events:none}
 .badge[hidden]{display:none}
 .lvbad{position:absolute;right:10px;top:10px;z-index:3;background:#e53935;color:#fff;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;pointer-events:none;letter-spacing:.04em}.lvbad[hidden]{display:none}.mtr{background:rgba(245,158,11,.14);border:1px solid #f59e0b;color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;margin:6px 0}.mtr[hidden]{display:none}
-.scb{position:absolute;left:6px;right:6px;top:6px;z-index:4;border-radius:12px;padding:5px 10px;color:#fff;display:flex;flex-direction:column;gap:1px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35)}.scb[hidden]{display:none}.scb b{font-size:15px;letter-spacing:.02em}.scb span{font-size:11.5px;line-height:1.3;opacity:.95}.scb.g{background:rgba(22,163,74,.93)}.scb.r{background:rgba(220,38,38,.93)}.scb.w{background:rgba(30,41,82,.93)}.lvbad.cal{background:#475569}
+.scb{position:absolute;left:6px;right:6px;top:6px;z-index:4;border-radius:12px;padding:5px 10px;color:#fff;display:flex;flex-direction:column;gap:1px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35)}.scb[hidden]{display:none}.scb b{font-size:15px;letter-spacing:.02em}.scb span{font-size:11.5px;line-height:1.3;opacity:.95}.scst{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.scst li{font-size:12.5px;line-height:1.3}.scst li.row{display:flex;gap:10px;flex-wrap:wrap;font-weight:800}.scst li.row .wait{opacity:.6}.scst li.row .bad{text-decoration:underline}.scst li.cur{font-weight:700}.scb.g{background:rgba(22,163,74,.93)}.scb.r{background:rgba(220,38,38,.93)}.scb.w{background:rgba(30,41,82,.93)}.lvbad.cal{background:#475569}
 </style>
 <main class="wrap">
  <div class="stg" id="stg">
@@ -77,7 +77,7 @@ header p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
   </div>
   <span class="badge" id="mbadge" hidden>Tap where the ball passes the batter</span>
   <span class="lvbad" id="lvbad" hidden>● LIVE</span>
-  <div class="scb" id="scb" hidden role="status"><b id="scbt"></b><span id="scbs"></span></div>
+  <div class="scb" id="scb" hidden role="status"><b id="scbt"></b><span id="scbs"></span><ol class="scst" id="scst"></ol></div>
   <div class="empty" id="empty">
    <div class="pitch" aria-hidden="true"></div>
    <p>Put the phone high behind the bowler's stumps, then tap <b>Live camera</b>.</p>
@@ -540,7 +540,7 @@ async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.
  if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
- LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;clearTimeout(liveStart.as);liveStart.as=setTimeout(()=>{try{if(!LV||SC.on||(TU&&TU.pending))return;let at=0;try{at=+localStorage.getItem('wc-setup-at')||0}catch(e){}if(Date.now()-at<12*3600e3){scStart();SC.auto=true}else{SC.autoNext=true;autoSetup()}}catch(e){}},2500);$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
+ LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;clearTimeout(liveStart.as);liveStart.as=setTimeout(()=>{try{if(!LV||SC.on||(TU&&TU.pending))return;let at=0;try{at=+localStorage.getItem('wc-setup-at')||0}catch(e){}if(Date.now()-at<12*3600e3){scStart();SC.auto=true}else{SC.autoNext=true;SC.limitNext=120000;autoSetup()}}catch(e){}},2500);$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
 function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  const app=/WideCheckApp/.test(navigator.userAgent);let m;
  if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
@@ -559,15 +559,16 @@ function autoDetect(d,W,H){
  // local mean with an integral image
  const R=Math.max(4,Math.round(W/110)),I=new Float64Array((W+1)*(H+1));
  for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=Y[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
- const M=new Uint8Array(N);
+ const M=new Uint8Array(N),MS=new Uint8Array(N),MD=new Uint8Array(N);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
   const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0)),p=y*W+x;
-  if(Y[p]>125&&C[p]<70&&Y[p]-m>20)M[p]=1}
+  if(Y[p]>125&&C[p]<70&&Y[p]-m>20)M[p]=1;
+  /* stumps may be white, light wood (MS), or dark against the light when the sun is behind them (MD) */if(Y[p]-m>18&&C[p]<120)MS[p]=1;else if(m-Y[p]>18&&C[p]<90)MD[p]=1}
  const at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
  // 1) stump candidates: thin vertical white bars
- const up=new Uint16Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;up[p]=M[p]?(y?up[p-W]:0)+1:0}
+ const mkSets=MS=>{ const up=new Uint16Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;up[p]=MS[p]?(y?up[p-W]:0)+1:0}
  const minBar=Math.max(5,Math.round(H*.012)),bars=[];
- for(let y=1;y<H;y++)for(let x=1;x<W-1;x++){const p=y*W+x;if(up[p]>=minBar&&!(y+1<H&&M[p+W])){ // bottom of a vertical run
+ for(let y=1;y<H;y++)for(let x=1;x<W-1;x++){const p=y*W+x;if(up[p]>=minBar&&!(y+1<H&&MS[p+W])){ // bottom of a vertical run
    let w=1;while(x+w<W&&up[p+w]>=minBar*.6)w++;let w2=1;while(x-w2>=0&&up[p-w2]>=minBar*.6)w2++;const bw=w+w2-1;
    if(bw<=Math.max(3,W*.012)&&up[p]>=bw*2.5)bars.push({x,y,h:up[p],w:bw})}}
  // merge duplicates (same bar, neighbouring columns)
@@ -575,7 +576,9 @@ function autoDetect(d,W,H){
  // group bars into stump sets (2 or 3 bars close together, bottoms level)
  const sets=[];for(let i=0;i<B.length;i++){const g=[B[i]];for(let j=i+1;j<B.length;j++){const b=B[j];if(b.x-B[i].x>W*.06)break;if(Math.abs(b.y-B[i].y)<=Math.max(3,B[i].h*.25)&&Math.abs(b.h-B[i].h)<=Math.max(4,B[i].h*.5))g.push(b)}
   if(g.length>=2){const xs=g.map(b=>b.x),span=Math.max(...xs)-Math.min(...xs);if(span>=2)sets.push({g,x:(Math.min(...xs)+Math.max(...xs))/2,y:Math.max(...g.map(b=>b.y)),h:Math.max(...g.map(b=>b.h)),span})}}
- let best=null;
+ return sets};
+ let best=null;const DG={st:0,bars:0,cre:false,lt:false,rt:false};autoDetect.dbg=DG;
+ for(const MSx of[MS,MD]){const sets=mkSets(MSx);DG.st+=sets.length;sets.forEach(S=>{DG.bars=Math.max(DG.bars,S.g.length)});
  for(const S of sets){
   // 2) crease: first horizontal white run below the stumps that passes under them
   const maxDown=Math.min(H-1,S.y+Math.max(12,S.h*4));let cre=null;
@@ -583,7 +586,7 @@ function autoDetect(d,W,H){
    const rowAt=x=>{for(let dy=0;dy<=2;dy++){if(at(x,y+dy))return y+dy;if(at(x,y-dy))return y-dy}return -1};
    let xl=xc,xr=xc,gap=0;const pts=[];for(let x=xc;x<W;x++){const r=rowAt(x);if(r<0){if(++gap>3)break}else{gap=0;xr=x;pts.push([x,r])}}gap=0;for(let x=xc-1;x>=0;x--){const r=rowAt(x);if(r<0){if(++gap>3)break}else{gap=0;xl=x;pts.push([x,r])}}
    if(xr-xl>=S.span*4){let sx=0,sy=0,sxx=0,sxy=0;pts.forEach(([x,yy])=>{sx+=x;sy+=yy;sxx+=x*x;sxy+=x*yy});const n=pts.length,den=n*sxx-sx*sx,k=den?(n*sxy-sx*sy)/den:0,c0=(sy-k*sx)/n;if(Math.abs(k)<.12)cre={xl,xr,k,c0,y:c0+k*S.x}}}
-  if(!cre)continue;
+  if(!cre)continue;DG.cre=true;
   // 3) tape marks: short vertical white strokes between the stump base and the crease, left and right
   const tks=[];for(let x=cre.xl;x<=cre.xr;x+=Math.max(1,Math.round((cre.xr-cre.xl)/15))){const yy=Math.round(cre.c0+cre.k*x);let t=0;for(let y=yy-4;y<=yy+4;y++)if(at(x,y))t++;tks.push(t)}tks.sort((a,b)=>a-b);const tk=Math.max(1,tks[tks.length>>1]);
   const yTop=S.y-Math.max(3,Math.round(S.h*.35)),cols=[];
@@ -594,12 +597,13 @@ function autoDetect(d,W,H){
    {let l=bx.x,r=bx.x;while(cols.find(o=>o.x===l-1&&o.c>=1))l--;while(cols.find(o=>o.x===r+1&&o.c>=1))r++;if(r-l+1>Math.max(5,W*.012)){const rest=cs.filter(o=>o.x<l-2||o.x>r+2);if(!rest.length)return null;bx=rest[0];rest.forEach(o=>{if(o.c>bx.c)bx=o});return sideAt(bx)}}const P=[];grp.forEach(o=>o.ys.forEach(y=>P.push([o.x,y])));
    let my=0,mx=0;P.forEach(([x,y])=>{mx+=x;my+=y});mx/=P.length;my/=P.length;let syy=0,sxy=0;P.forEach(([x,y])=>{syy+=(y-my)**2;sxy+=(x-mx)*(y-my)});const sl=syy?sxy/syy:0;
    const ys=P.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys);return{x:mx,y:my,sl:Math.max(-1.5,Math.min(1.5,sl)),y0,y1,n:P.length}};
-  const Lt=side(-1),Rt=side(1);if(!Lt||!Rt)continue;
+  const Lt=side(-1),Rt=side(1);if(Lt)DG.lt=true;if(Rt)DG.rt=true;if(!Lt||!Rt)continue;
   const dl=S.x-Lt.x,dr=Rt.x-S.x,half=(cre.xr-cre.xl)/2,cl=(cre.xr-cre.xl)/Math.max(1,S.span);
   if(dl<=0||dr<=0||dl/dr>2.2||dr/dl>2.2||cl<4||cl>40)continue;
   const fr=((dl+dr)/2)/Math.max(1,half);if(fr<.3||fr>1.05)continue;
   const score=12-Math.abs(Math.log(dl/dr))*6-Math.abs(fr-.69)*6+S.g.length*1.5+Math.min(Lt.n+Rt.n,30)/10-Math.abs(S.x-W/2)/W*4;
-  if(!best||score>best.score)best={score,S,cre,Lt,Rt}}
+  if(!best||score>best.score)best={score,S,cre,Lt,Rt,dark:MSx===MD}}
+ if(best)break}
  if(!best)return null;
  const{S,cre,Lt,Rt}=best;
  // make the two tape lines share one direction pattern (they converge toward the same far point)
@@ -611,6 +615,7 @@ function autoDetect(d,W,H){
  const yc=yC(S.x),xa=xAtY(Lt,yc),xb=xAtY(Rt,yc),xm=S.x+slAvg*(yc-S.y);
  const dl=xm-xa,dr=xb-xm,asym=(dl-dr)/((dl+dr)/2);
  if(Math.abs(S.x/W-.5)>.33||Math.abs(asym)>.5)return null;
+ if(best.dark&&(Math.abs(S.x/W-.5)>.25||Math.abs(asym)>.25))return null;
  return{a:line(Lt),b:line(Rt),c:[{x:cre.xl/W,y:yC(cre.xl)/H},{x:cre.xr/W,y:yC(cre.xr)/H}],stump:{x:S.x/W,y:S.y/H},asym,gapFrac:(xb-xa)/W,creaseY:yc/H,stumpX:S.x/W,bars:S.g.length}}
 function autoReport(r){const out=[];
  if(!r)return[{ok:false,t:'Could not find the stumps, crease and both wide tapes clearly. Check: all three are in the picture, the tape is white and clean, nobody is standing near the stumps, and use 2x zoom if the tapes look tiny. Then tap Auto setup again, or set the lines by hand with Move lines.'}];
@@ -634,13 +639,26 @@ async function autoSetup(){ac();if(!url){await liveStart();if(!LV)return;await n
  autoShow(r);if(LV)scStart()}
 function autoShow(r){const b=$('asr'),items=autoReport(r);
  $('asl').innerHTML=items.map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('');
- $('asu').hidden=!(r&&AS_UNDO);b.hidden=false;try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
+ $('asu').hidden=!(r&&AS_UNDO);b.hidden=false;try{(LV?$('stg'):b).scrollIntoView({behavior:'smooth',block:LV?'start':'center'})}catch(e){}}
 // ---- Live setup check: lines go green when everything is right, red when not ----
 const SC={on:false,st:null,hist:[],tm:0,busy:false};
 function scCol(d){return SC.on&&SC.st?(SC.st==='g'?'#22c55e':'#ef4444'):d}
-function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];SC.gn=0;SC.t0=Date.now();SC.auto=!!SC.autoNext;SC.autoNext=false;$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
+function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];SC.gn=0;SC.t0=Date.now();SC.auto=!!SC.autoNext;SC.autoNext=false;SC.limit=SC.limitNext||20000;SC.limitNext=0;$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
 function scStop(){SC.on=false;SC.st=null;clearTimeout(SC.tm);$('scb').hidden=true;$('lvbad').style.visibility='';$('scg').hidden=!LV;draw()}
 function scBan(c,t,sub){$('lvbad').style.visibility='hidden';const b=$('scb');b.className='scb '+c;$('scbt').textContent=t;$('scbs').textContent=sub||'';b.hidden=false}
+function scSteps(r){const g=autoDetect.dbg||{st:0,bars:0,cre:false,lt:false,rt:false},S=[];
+ // 1 stumps
+ if(r){const pf=r.gapFrac/(2*.86),mv=Math.max(5,Math.round(Math.abs(r.stumpX-.5)/Math.max(.001,pf)*100/5)*5),dir=r.stumpX<.5?'left':'right',off=Math.abs(r.stumpX-.5);
+  S.push(r.bars<3?{n:'1 · Stumps',ok:false,t:'Only '+r.bars+' stump'+(r.bars===1?'':'s')+' seen. Ask everyone to stand clear of the stumps.'}:off>.15?{n:'1 · Stumps',ok:false,t:(dir==='left'?'⬅':'➡')+' Move the phone about '+mv+' cm to the '+dir+', so it is straight behind the stumps.'}:{n:'1 · Stumps',ok:true,t:off>.06?'Found. Nearly straight: '+mv+' cm to the '+dir+' would be perfect.':'All 3 stumps found. Phone is straight behind them.'})}
+ else S.push(g.st?{n:'1 · Stumps',ok:true,t:'Stumps found.'}:{n:'1 · Stumps',ok:false,t:'Cannot see the stumps. Keep all 3 stumps in the picture and ask everyone to stand clear.'});
+ // 3 crease (found before the tapes)
+ let cr;if(r)cr=r.creaseY<.4?{ok:false,t:'⬇ Tilt the phone down a little: the crease should sit a bit below the middle of the screen.'}:r.creaseY>.85?{ok:false,t:'⬆ Tilt the phone up a little: the crease should sit a bit below the middle of the screen.'}:{ok:true,t:'Crease found, at a good height in the picture.'};
+ else cr=!S[0].ok?{ok:null,t:'Waiting for the stumps.'}:g.cre?{ok:true,t:'Crease found.'}:{ok:false,t:'Cannot see the crease line under the stumps. Make sure it is painted or taped clearly in white.'};
+ // 2 wide lines
+ let wl;if(r){const pc=Math.abs(r.asym),cmd=Math.max(1,Math.round(pc*86/5)*5),far=r.asym>0?'left':'right';wl=r.bars>=3&&pc>.08?{ok:false,t:'The '+far+' tape is about '+cmd+' cm further from the middle stump. Move it '+cmd+' cm closer (1 bat from the middle stump).'}:r.gapFrac<.05?{ok:false,t:'The tapes look small. Use 2x zoom or move the phone a little closer.'}:{ok:true,t:'Both tapes found, the same distance from the middle stump.'}}
+ else wl=cr.ok!==true?{ok:null,t:'Waiting for the crease (step 3).'}:!(g.lt&&g.rt)?{ok:false,t:(!g.lt&&!g.rt?'Neither tape':!g.lt?'The left tape':'The right tape')+' found. Check it is white, clean and starts level with the stumps.'}:{ok:false,t:'Tapes are not the same distance from the stumps. Measure both with the same bat.'};
+ S.push(Object.assign({n:'2 · Wide lines'},wl));S.push(Object.assign({n:'3 · Crease'},cr));
+ let cur=S.findIndex(x=>x.ok===false);if(cur===1&&S[2].ok===false)cur=2;return{S,cur}}
 function scCheck(r){if(!r)return{ok:false,why:'Can\'t see the stumps, the crease and both tapes. Keep all of them in the picture and ask players to stand clear.'};
  const items=autoReport(r).slice(1),bad=items.find(o=>!o.ok);if(bad)return{ok:false,why:bad.t,items};
  const yc=r.creaseY,gap=Math.max(.01,xAt(r.b,yc)-xAt(r.a,yc)),ea=(xAt(L.a,yc)-xAt(r.a,yc))/gap,eb=(xAt(L.b,yc)-xAt(r.b,yc))/gap,ec=(yAt(L.c,r.stumpX)-yc);
@@ -652,11 +670,15 @@ async function scRun(){if(!SC.on)return;if(!LV){scStop();return}
   const prev=SC.st;if(c.ok&&SC.hist.length>=2&&SC.hist.slice(-2).every(Boolean))SC.st='g';else if(!c.ok&&(SC.hist.length>=2&&!SC.hist[SC.hist.length-2]||SC.st!=='g'))SC.st='r';
   if(SC.st==='g'&&r&&r.bars>=3)try{bodyRefSet(bodySnap())}catch(e){}
   SC.gn=SC.st==='g'&&c.ok?(SC.gn||0)+1:0;
-  if(SC.st==='g')scBan('g','✓ SETUP GOOD',SC.gn>=3?'Starting to watch for the ball…':'Stumps, crease and both tapes match the lines. Hold still: starting by itself in a moment.');
+  const st=scSteps(r);
+  if(c.mis&&r){SC.mis=(SC.mis||0)+1;if(SC.mis>=2){AS_UNDO=JSON.parse(JSON.stringify(L));L.a=r.a;L.b=r.b;L.c=r.c;keep();draw();SC.mis=0;umpMsg('The lines on the screen were moved onto your tape.');if(SND)speak('Lines moved onto your tape.');try{if(r.bars>=3)bodyRefSet(bodySnap())}catch(e){}}}else SC.mis=0;
+  if(SC.st==='g')scBan('g','✓ SETUP GOOD',SC.gn>=3?'Starting to watch for the ball…':'Hold still: starting by itself in a moment.');
+  {const ol=$('scst');if(ol)ol.innerHTML='<li class="row">'+st.S.map((x,i)=>'<span class="'+(x.ok===true?'ok':x.ok===null?'wait':'bad')+'">'+(x.ok===true?'✓':x.ok===null?'…':'✗')+' '+esc(x.n.replace(/^\d · /,''))+'</span>').join('')+'</li>'+(st.cur>=0&&SC.st!=='g'?'<li class="cur">'+esc(st.S[st.cur].t)+'</li>':'');
+   const say=st.cur>=0?st.S[st.cur].n.replace(/^\d · /,'')+': '+st.S[st.cur].t.replace(/[⬅➡⬆⬇]/g,''):'';if(say&&say!==SC.said&&SND&&SC.st!=='g'){SC.said=say;speak('Step '+st.S[st.cur].n[0]+'. '+say)}if(SC.st==='g')SC.said=''}
   if(SC.gn>=3){setTimeout(()=>{if(SC.on&&SC.st==='g'){try{localStorage.setItem('wc-setup-at',String(Date.now()))}catch(e){}$('asr').hidden=true;scStop();umpMsg('Setup good. Watching for the ball.');if(SND)speak('Setup good. Watching for the ball.')}},600)}
-  else if(SC.auto&&Date.now()-SC.t0>20000&&SC.st!=='g'){$('asr').hidden=true;scStop();umpMsg('Setup not confirmed: check the lines on the screen. Watching for the ball anyway.');if(SND)speak('Setup not confirmed. Watching anyway.')}else if(SC.st==='r')scBan('r','✗ NOT RIGHT YET',c.why);
+  else if(SC.auto&&Date.now()-SC.t0>(SC.limit||20000)&&SC.st!=='g'){$('asr').hidden=true;scStop();umpMsg('Setup not confirmed: check the lines on the screen. Watching for the ball anyway.');if(SND)speak('Setup not confirmed. Watching anyway.')}else if(SC.st==='r')scBan('r','✗ NOT RIGHT YET',c.mis&&st.cur<0?'The lines on the screen are not on your tape: moving them…':'');
   if(prev!==SC.st){draw();if(SC.st==='g')try{chime()}catch(e){}}
-  if(!$('asr').hidden&&c.items)$('asl').innerHTML=[{ok:c.ok,t:c.ok?'Everything is right. The lines are green.':c.why}].concat(c.items.filter(o=>o.t!==c.why)).map(o=>'<li class="'+(o.ok?'ok':'warn')+'"><span aria-hidden="true">'+(o.ok?'✓':'!')+'</span>'+esc(o.t)+'</li>').join('')}finally{SC.busy=false}}
+  if(!$('asr').hidden)$('asl').innerHTML=(SC.st==='g'?'<li class="ok"><span aria-hidden="true">✓</span>Everything is right. The lines are green.</li>':'')+st.S.map((x,k)=>'<li class="'+(x.ok===true?'ok':'warn')+'"><span aria-hidden="true">'+(x.ok===true?'✓':x.ok===null?'…':'!')+'</span><div><b>'+esc(x.n)+'</b><br>'+esc(x.t)+'</div></li>').join('')}finally{SC.busy=false}}
  SC.tm=setTimeout(scRun,900)}
 function liveStop(){if(!LV)return;scStop();$('scg').hidden=true;setTimeout(umpBar,0);try{LV.st.getTracks().forEach(t=>t.stop())}catch(e){}LV=null;vid.srcObject=null;url=null;$('empty').hidden=false;$('lvb').hidden=true;$('ctl').classList.remove('lv');$('lvbad').hidden=true;ball=null;track=null;auto=null;draw()}
 function loop(){if(!LV)return;const cb=(n,md)=>{if(LV){let t=null;if(md){if(md.mediaTime>0)t=md.mediaTime;else if(md.captureTime>0)t=md.captureTime/1000}LV.ft=t}try{tick()}catch(e){}loop()};if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb);else requestAnimationFrame(cb)}
