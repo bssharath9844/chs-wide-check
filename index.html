@@ -240,9 +240,12 @@ details li{margin:6px 0}
   <div id="uhk"></div>
   <div class="tug" id="ubtns"><button class="tuw" id="uw" type="button">WIDE</button><button class="tun" id="un" type="button">NOT WIDE</button></div>
   <p class="udone" id="udone" hidden></p>
+  <button class="btn uask" id="uask" type="button">Not sure? Ask Claude (share picture)</button>
+  <p class="uaskm" id="uaskm" hidden></p>
  </div>
 </div>
 <style>
+.uask{width:100%;justify-content:center;margin:12px 0 4px;font-size:17px;padding:14px}.uaskm{color:#dbe3f7;font-size:14px;margin:4px 0}.uaskm[hidden]{display:none}.uaskm a{color:var(--gold);font-weight:800}
 .pair{margin:14px 0;padding:16px;border:2px solid var(--gold);border-radius:16px;background:#101a3a}.pair[hidden]{display:none}.pair h3{margin:0 0 6px;font-size:20px}.pair p{margin:6px 0;color:#dbe3f7;font-size:15px}
 .pqr{display:flex;justify-content:center;margin:10px 0}.pqr img{background:#fff;border-radius:10px;padding:6px}.pcode b{font-size:22px;letter-spacing:.12em;color:var(--gold)}.plink{word-break:break-all;font-size:13px!important;color:var(--mute)!important}.pst{font-weight:700;color:#7dd3a0!important}
 body.umpmode>*:not(#ump):not(script):not(style){display:none!important}#ump{padding:16px;max-width:760px;margin:0 auto}#ump[hidden]{display:none}
@@ -890,7 +893,7 @@ function netRenderFrames(fr,cf,pts,bl,w,h){const out=[],c=document.createElement
 const UMP={i:0,play:true,spd:4,t:0,imgs:[]};
 function umpInit(room){document.body.classList.add('umpmode');$('ump').hidden=false;$('uroom').textContent=room.toUpperCase();
  const go=role=>{ac();UROLE=role;try{localStorage.setItem('wc-urole',role)}catch(e){}$('urole').hidden=true;$('utub').textContent=role==='field'?'UMPIRE':'3RD UMPIRE';$('ufield').hidden=role!=='field';$('uwait').hidden=role==='field'||!!NET.cur;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){};if(SND)chime();netBeat();fieldState()};
- $('ustart').onclick=()=>go('tu');$('ufstart').onclick=()=>go('field');$('ufsw').onclick=()=>go('tu');
+ $('ustart').onclick=()=>go('tu');$('uask').onclick=()=>{ac();tuAsk()};$('ufstart').onclick=()=>go('field');$('ufsw').onclick=()=>go('tu');
  const send=c=>{ac();if(!NET.ok){fieldMsg('Not connected yet');return}netPub('cmd',{c,t:Date.now()});fieldMsg(c==='review'?'Sent to the third umpire':'Sent')};
  $('rtu').onclick=()=>send('review');
  $('uw').onclick=()=>umpDecide(true);$('un').onclick=()=>umpDecide(false);
@@ -902,6 +905,21 @@ function umpInit(room){document.body.classList.add('umpmode');$('ump').hidden=fa
  $('uhk').appendChild($('hwkw'));$('hwkw').hidden=true;
  netConnect(room,'ump');setInterval(umpStatus,3000);umpStatus();
  let last=0;const loop=t=>{requestAnimationFrame(loop);if(!UMP.play||!UMP.imgs.length)return;if(t-last<33*UMP.spd)return;last=t;UMP.i=(UMP.i+1)%UMP.imgs.length;umpDraw()};requestAnimationFrame(loop)}
+// third umpire: one picture of the review (replay frame + ball tracking + crease view) to share with Claude
+async function tuAsk(){const msg=$('uaskm');msg.hidden=false;msg.textContent='Making the picture…';
+ try{const R=NET.REV[NET.cur],m=R&&R.meta||{},W=960,parts=[$('urc'),$('hwk'),$('hwf')].filter(c=>c&&c.width&&!c.hidden&&c.offsetParent!==null);
+  const hs=parts.map(c=>Math.round(c.height*W/c.width)),head=170,gap=12,H=head+hs.reduce((a,b)=>a+b+gap,0)+50;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#0b1230';x.fillRect(0,0,W,H);
+  x.fillStyle='#f5be28';x.font='800 38px system-ui,sans-serif';x.fillText('Third umpire review: wide or not?',24,52);
+  x.fillStyle='#eef2fb';x.font='600 26px system-ui,sans-serif';const st=NET.st||{};x.fillText(($('uapp').textContent||'').slice(0,70),24,96);
+  x.fillStyle='#aab6d6';x.font='500 22px system-ui,sans-serif';x.fillText('CHS Cup · '+(st.over?'Over '+st.over+' · ':'')+(st.bw?'Bowler '+st.bw+' · ':'')+'Wide lines: 1 bat from middle stump · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),24,136);
+  let y=head;parts.forEach((p,i)=>{x.drawImage(p,0,y,W,hs[i]);y+=hs[i]+gap});
+  x.fillStyle='#8a96b8';x.font='500 18px system-ui,sans-serif';x.fillText('From CHS Cup Wide Check',24,H-18);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));const file=new File([blob],'Wide review.jpg',{type:'image/jpeg'});
+  const text='Third umpire review from CHS Cup Wide Check. '+($('uapp').textContent||'')+' Is this wide or not wide? Look at where the ball passed the wide line and where the batter was.';
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text,title:'Wide review'});msg.textContent='Shared. In the Claude app, send it and ask “Wide or not?”. You still make the decision here.';return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Not shared.';return}}}
+  const u=URL.createObjectURL(blob);msg.innerHTML='Your phone cannot share directly. <a href="'+u+'" download="Wide review.jpg">Save the picture</a>, then send it to Claude.';
+ }catch(e){msg.textContent='Could not make the picture.'}}
 function fieldMsg(t){const m=$('ufmsg');if(!m)return;m.textContent=t;m.hidden=false;clearTimeout(fieldMsg.t);fieldMsg.t=setTimeout(()=>{m.hidden=true},4000)}
 function fieldState(){const s=NET.st,b=$('ufst');if(!b)return;if(!s||Date.now()-NET.seen>16000){b.textContent=NET.ok?'Waiting for the camera phone…':'Connecting…';b.className='ufst';if($('ustrip'))$('ustrip').hidden=true;return}
  b.textContent=!s.live?'Camera is off':s.paused?'⏸ PAUSED between overs':s.trial?'Not counted · CHS Cup match not started':'● LIVE';
@@ -916,7 +934,7 @@ function fieldDraw(){const c=NET.calls[0],box=$('ucall');if(!box)return;
  if(c){box.className='ucall '+cls(c);$('ucv').textContent=lab(c);$('ucs').textContent=(c.trial?'Not counted · ':'Over '+String(c.ov||'').replace('.',', ball ')+' · ')+(c.bw?c.bw+' · ':'')+by(c)}
  if($("ufh"))$("ufh").innerHTML=NET.calls.map(x=>'<li class="'+cls(x)+'">'+(x.trial?'Not counted':'Over '+esc(x.ov||''))+' · '+lab(x).replace('THIRD UMPIRE','Checking')+(x.bw?' · '+esc(x.bw):'')+' <span>'+esc(x.at||'')+'</span></li>').join('')}
 function umpStatus(){const s=$('ust');if(!s)return;s.textContent=!NET.ok?(NET.err||'Connecting…'):Date.now()-NET.seen<16000?'Connected to the camera phone ✓':'Online. Waiting for the camera phone…';s.className='ust '+(NET.ok&&Date.now()-NET.seen<16000?'ok':'')}
-function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done||NET.cur===id)return;if(UROLE==='field')return;if(!UROLE){try{UROLE=localStorage.getItem('wc-urole')||null}catch(e){}}NET.cur=id;const m=R.meta;
+function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done||NET.cur===id)return;if(UROLE==='field')return;try{$('uaskm').hidden=true}catch(e){}if(!UROLE){try{UROLE=localStorage.getItem('wc-urole')||null}catch(e){}}NET.cur=id;const m=R.meta;
  $('uwait').hidden=true;$('urev').hidden=false;$('uapp').textContent='App says: '+m.app;$('udone').hidden=true;$('ubtns').hidden=false;
  UMP.imgs=[];UMP.i=0;UMP.play=true;$('upl').textContent='Pause';umpFrames();
  try{L=m.L;TU={ball:{x:m.hit.x,y:m.hit.y},pending:true,final:null};hkShow(m.pts,m.hit,m.T,m.wide,TU.ball,m.body||null);$('hwkw').hidden=false}catch(e){}
