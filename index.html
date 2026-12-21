@@ -540,7 +540,7 @@ async function liveStart(){if(LV)return;ac();try{if(navigator.wakeLock&&!window.
  if(!st){lvErr(err&&err.name||'Error');return}
  if(url&&url!=='live')URL.revokeObjectURL(url);vid.removeAttribute('src');vid.srcObject=st;url='live';ball=null;track=null;auto=null;$('empty').hidden=true;$('mbadge').hidden=true;
  try{await vid.play()}catch(e){}
- LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;clearTimeout(liveStart.as);liveStart.as=setTimeout(()=>{try{if(!LV||SC.on||(TU&&TU.pending))return;let at=0;try{at=+localStorage.getItem('wc-setup-at')||0}catch(e){}if(Date.now()-at<12*3600e3){scStart();SC.auto=true}else{SC.autoNext=true;SC.limitNext=120000;autoSetup()}}catch(e){}},2500);$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
+ LV={st,G:null,C:[],T:[],R:[],cool:0,warm:0};$('lvb').hidden=false;$('scg').hidden=false;clearTimeout(liveStart.as);liveStart.as=setTimeout(()=>{try{if(!LV||SC.on||(TU&&TU.pending))return;SC.autoNext=true;SC.limitNext=300000;autoSetup()}catch(e){}},2500);$('ctl').classList.add('lv');$('lvbad').hidden=false;step(2);draw();loop();umpBar()}
 function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  const app=/WideCheckApp/.test(navigator.userAgent);let m;
  if(code==='NotAllowedError'||code==='SecurityError')m=app?'The camera is blocked for Wide Check. Open phone Settings → Apps → Wide Check → Permissions → Camera → Allow, then tap Live camera again.':'Chrome is blocking the camera for this page. Tap the icon on the left of the web address (a lock or ⚙︎), then Permissions → Camera → Allow. Reload the page and tap Live camera again. If Chrome never asked, also check phone Settings → Apps → Chrome → Permissions → Camera → Allow.';
@@ -646,7 +646,8 @@ function scCol(d){return SC.on&&SC.st?(SC.st==='g'?'#22c55e':'#ef4444'):d}
 function scStart(){if(!LV)return;SC.on=true;SC.st=null;SC.hist=[];SC.gn=0;SC.t0=Date.now();SC.auto=!!SC.autoNext;SC.autoNext=false;SC.limit=SC.limitNext||20000;SC.limitNext=0;$('scg').hidden=true;scBan('w','Checking setup…','Keep the phone still. Ball calls are off while checking.');clearTimeout(SC.tm);SC.tm=setTimeout(scRun,300)}
 function scStop(){SC.on=false;SC.st=null;clearTimeout(SC.tm);$('scb').hidden=true;$('lvbad').style.visibility='';$('scg').hidden=!LV;draw()}
 function scBan(c,t,sub){$('lvbad').style.visibility='hidden';const b=$('scb');b.className='scb '+c;$('scbt').textContent=t;$('scbs').textContent=sub||'';b.hidden=false}
-function scSteps(r){const g=autoDetect.dbg||{st:0,bars:0,cre:false,lt:false,rt:false},S=[];
+function scPortrait(){return vid.videoWidth&&vid.videoHeight>vid.videoWidth}
+function scSteps(r){if(scPortrait())return{S:[{n:'0 · Sideways',ok:false,t:'Turn the phone sideways (landscape), with the far stumps in the middle of the screen.'},{n:'1 · Stumps',ok:null,t:''},{n:'2 · Wide lines',ok:null,t:''},{n:'3 · Crease',ok:null,t:''}],cur:0};const g=autoDetect.dbg||{st:0,bars:0,cre:false,lt:false,rt:false},S=[];
  // 1 stumps
  if(r){const pf=r.gapFrac/(2*.86),mv=Math.max(5,Math.round(Math.abs(r.stumpX-.5)/Math.max(.001,pf)*100/5)*5),dir=r.stumpX<.5?'left':'right',off=Math.abs(r.stumpX-.5);
   S.push(r.bars<3?{n:'1 · Stumps',ok:false,t:'Only '+r.bars+' stump'+(r.bars===1?'':'s')+' seen. Ask everyone to stand clear of the stumps.'}:off>.15?{n:'1 · Stumps',ok:false,t:(dir==='left'?'⬅':'➡')+' Move the phone about '+mv+' cm to the '+dir+', so it is straight behind the stumps.'}:{n:'1 · Stumps',ok:true,t:off>.06?'Found. Nearly straight: '+mv+' cm to the '+dir+' would be perfect.':'All 3 stumps found. Phone is straight behind them.'})}
@@ -659,7 +660,7 @@ function scSteps(r){const g=autoDetect.dbg||{st:0,bars:0,cre:false,lt:false,rt:f
  else wl=cr.ok!==true?{ok:null,t:'Waiting for the crease (step 3).'}:!(g.lt&&g.rt)?{ok:false,t:(!g.lt&&!g.rt?'Neither tape':!g.lt?'The left tape':'The right tape')+' found. Check it is white, clean and starts level with the stumps.'}:{ok:false,t:'Tapes are not the same distance from the stumps. Measure both with the same bat.'};
  S.push(Object.assign({n:'2 · Wide lines'},wl));S.push(Object.assign({n:'3 · Crease'},cr));
  let cur=S.findIndex(x=>x.ok===false);if(cur===1&&S[2].ok===false)cur=2;return{S,cur}}
-function scCheck(r){if(!r)return{ok:false,why:'Can\'t see the stumps, the crease and both tapes. Keep all of them in the picture and ask players to stand clear.'};
+function scCheck(r){if(scPortrait())return{ok:false,why:'Turn the phone sideways (landscape).'};if(!r)return{ok:false,why:'Can\'t see the stumps, the crease and both tapes. Keep all of them in the picture and ask players to stand clear.'};
  const items=autoReport(r).slice(1),bad=items.find(o=>!o.ok);if(bad)return{ok:false,why:bad.t,items};
  const yc=r.creaseY,gap=Math.max(.01,xAt(r.b,yc)-xAt(r.a,yc)),ea=(xAt(L.a,yc)-xAt(r.a,yc))/gap,eb=(xAt(L.b,yc)-xAt(r.b,yc))/gap,ec=(yAt(L.c,r.stumpX)-yc);
  if(Math.abs(ea)>.08||Math.abs(eb)>.08||Math.abs(ec)>.035){const w=Math.abs(ec)>.035?'crease':Math.abs(ea)>=Math.abs(eb)?'left wide':'right wide';return{ok:false,why:'The '+w+' line on the screen is not on the tape. Tap Auto setup again, or drag it with Move lines.',items,mis:true}}
