@@ -227,7 +227,7 @@ details li{margin:6px 0}
   <p class="ufmsg" id="ufmsg" hidden></p>
   <button class="btn ufsw" id="ufsw" type="button">Switch to third umpire</button>
  </div>
- <div id="uwait" hidden><div class="uw1">Waiting for close calls</div><p>Only close wide calls come here. Keep this screen open.</p><h3>Decisions</h3><ul id="uhist"></ul></div>
+ <div id="uwait" hidden><div class="uw1">Waiting for close calls</div><p>Only close wide calls come here. Keep this screen open.</p><ul id="uhist" hidden></ul></div>
  <div id="urev" hidden>
   <div class="ubig">CLOSE CALL: REVIEW</div>
   <p id="uapp" class="uapp"></p>
@@ -924,7 +924,7 @@ function fieldMsg(t){const m=$('ufmsg');if(!m)return;m.textContent=t;m.hidden=fa
 function fieldState(){const s=NET.st,b=$('ufst');if(!b)return;if(!s||Date.now()-NET.seen>16000){b.textContent=NET.ok?'Waiting for the camera phone…':'Connecting…';b.className='ufst';if($('ustrip'))$('ustrip').hidden=true;return}
  b.textContent=!s.live?'Camera is off':s.paused?'⏸ PAUSED between overs':s.trial?'Not counted · CHS Cup match not started':'● LIVE';
  {const st=$('ustrip');if(st){st.hidden=!!s.trial;$('usov').textContent=(Math.max(1,s.over)-1)+'.'+(s.legal!=null?s.legal:Math.max(0,(s.ball||1)-1));$('uswd').textContent=s.wides!=null?s.wides:0;$('usbw').textContent=s.bw||'–'}}b.className='ufst'+(s.paused?' pz':s.trial?' tr':'')}
-function fieldCall(m){if(!m||!m.id)return;let c=NET.calls.find(x=>x.id===m.id);const isNew=!c;if(!c){c={id:m.id};NET.calls.unshift(c);NET.calls=NET.calls.slice(0,30)}
+function fieldCall(m){if(!m||!m.id)return;let c=NET.calls.find(x=>x.id===m.id);const isNew=!c;if(!c){c={id:m.id};NET.calls.unshift(c);NET.calls=NET.calls.slice(0,2)}
  const prevFinal=c.final;Object.assign(c,m);if(m.final==null&&isNew)c.final=m.rev?null:m.wide;
  fieldDraw();if(UROLE!=='field')return;
  if(isNew&&m.final==null){if(m.rev){}else{announceBy(!!m.wide,'');try{navigator.vibrate&&navigator.vibrate(m.wide?[500]:[120])}catch(e){}}}
@@ -947,8 +947,8 @@ function umpDraw(){const c=$('urc'),im=UMP.imgs[UMP.i];if(!im)return;const go=()
 function umpDecide(wide){const id=NET.cur;if(!id)return;ac();netPub('dec/'+id,{wide,by:'ump'});umpDone(id,wide,'Sent to the camera phone')}
 function umpDone(id,wide,how){const R=NET.REV[id];if(R)R.done=true;if(TU){TU.final=wide;TU.pending=false;try{hkRedraw()}catch(e){}}
  $('ubtns').hidden=true;$('udone').hidden=false;$('udone').textContent=(wide?'WIDE':'NOT WIDE')+' · '+how;$('udone').className='udone '+(wide?'w':'n');
- NET.hist.unshift({wide,at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});$('uhist').innerHTML=NET.hist.map(h=>'<li class="'+(h.wide?'w':'n')+'">'+(h.wide?'Wide':'Not wide')+' <span>'+h.at+'</span></li>').join('');
- setTimeout(()=>{if(NET.cur===id){$('urev').hidden=true;$('uwait').hidden=UROLE==='field';NET.cur=null}},12000)}
+ NET.hist=[];$('uhist').innerHTML=NET.hist.map(h=>'<li class="'+(h.wide?'w':'n')+'">'+(h.wide?'Wide':'Not wide')+' <span>'+h.at+'</span></li>').join('');
+ setTimeout(()=>{if(NET.cur===id){$('urev').hidden=true;$('uwait').hidden=UROLE==='field';NET.cur=null;try{for(const k in NET.REV)NET.REV[k]={done:true}}catch(e){}}},4000)}
 
 
 // ---- Umpire controls, match log, team reviews, clips, battery ----
