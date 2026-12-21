@@ -550,7 +550,7 @@ function lvErr(code){const b=$('lverr');if(!code){b.hidden=true;return}
  else m='The camera could not start ('+code+'). Close other camera apps, reload the page and try again.';
  b.textContent=m;b.hidden=false;try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}auto={fail:m};draw()}
 function camSend(){const lc=liveCall.last;if(!(TU&&TU.pending&&lc&&lc.bl===TU.ball))return;if(!(NET.role==='cam'&&NET.room&&NET.ok)){if(NET.role==='cam'&&NET.room)$('tuapp').textContent+=' · Third umpire phone is not connected';return}
- const R=netRenderFrames(lc.fr,lc.cf,lc.pts,lc.bl,lc.w,lc.h);const id=netSendReview({body:lc.body,app:TU.app,wide:lc.wide,pts:lc.rpts,hit:lc.hit,T:lc.T,frames:R.frames,cf:R.cf,w:lc.w,h:lc.h});if(id){TU.netId=id;$('tuapp').textContent='App says: '+TU.app+' · Sent to the third umpire phone'}}
+ const R=netRenderFrames(lc.fr,lc.cf,lc.pts,lc.bl,lc.w,lc.h);const id=netSendReview({unsure:!!lc.unsure,body:lc.body,app:TU.app,wide:lc.wide,pts:lc.rpts,hit:lc.hit,T:lc.T,frames:R.frames,cf:R.cf,w:lc.w,h:lc.h});if(id){TU.netId=id;$('tuapp').textContent='App says: '+TU.app+' · Sent to the third umpire phone'}}
 
 // ---- Auto setup: find stumps, crease and the two wide tapes in one camera picture ----
 function autoDetect(d,W,H){
@@ -815,13 +815,16 @@ function hkFront(){const c=$('hwf');if(!c||!HK.data)return;const x=c.getContext(
   x.font='700 19px system-ui,sans-serif';x.fillStyle='#fff';x.textAlign='center';x.fillText('WIDE LINE',lx,top-10)}
  x.textAlign='left';
  // ball where it passed the crease
+ if(d.unsure){x.fillStyle='rgba(6,12,30,.85)';x.fillRect(W*.1,Y(.55)-34,W*.8,52);x.fillStyle='#f5be28';x.font='800 24px system-ui,sans-serif';x.textAlign='center';x.fillText('Position not reliable: decide from the video replay',W/2,Y(.55));x.textAlign='left'}
+ if(!d.unsure){
  const last=d.path[d.path.length-1],by=Math.max(.06,Math.min(1.7,last?last.Y:.3)),bx=X(d.Xc),byy=Y(by),col=state==='review'?'#f5be28':state==='wide'?'#ff5a52':'#3ee07a';
  x.setLineDash([5,5]);x.beginPath();x.moveTo(bx,byy);x.lineTo(bx,gy);x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2;x.stroke();x.setLineDash([]);
  x.beginPath();x.ellipse(bx,gy+3,22,7,0,0,7);x.strokeStyle=col;x.lineWidth=4;x.stroke();
  x.beginPath();x.arc(bx,byy,15,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
  // distance from the nearest line
  const nl=X((d.Xc<0?-1:1)*d.XW),ay=gy-26;x.beginPath();x.moveTo(nl,ay);x.lineTo(bx,ay);x.strokeStyle=col;x.lineWidth=4;x.stroke();for(const ex of[nl,bx]){x.beginPath();x.moveTo(ex,ay-9);x.lineTo(ex,ay+9);x.stroke()}
- const lab=state==='review'?d.cm+' cm '+(d.out?'outside':'inside'):d.out?d.cm+' cm outside':d.cm+' cm inside';x.font='800 26px system-ui,sans-serif';const tw=x.measureText(lab).width,lx2=Math.max(12,Math.min(W-tw-24,(nl+bx)/2-tw/2-6));x.fillStyle='rgba(6,12,30,.85)';x.fillRect(lx2,ay-58,tw+16,36);x.fillStyle=col;x.fillText(lab,lx2+8,ay-31);
+ const lab=d.unsure?'Position uncertain: use the video':state==='review'?d.cm+' cm '+(d.out?'outside':'inside'):d.out?d.cm+' cm outside':d.cm+' cm inside';x.font='800 26px system-ui,sans-serif';const tw=x.measureText(lab).width,lx2=Math.max(12,Math.min(W-tw-24,(nl+bx)/2-tw/2-6));x.fillStyle='rgba(6,12,30,.85)';x.fillRect(lx2,ay-58,tw+16,36);x.fillStyle=col;x.fillText(lab,lx2+8,ay-31);
+ }
  // banner
  const bh=Math.round(H*.15);x.fillStyle='rgba(6,12,30,.8)';x.fillRect(0,0,W,bh);x.fillStyle='#f5be28';x.fillRect(0,bh,W,4);x.textBaseline='middle';
  x.font='700 '+Math.round(bh*.27)+'px system-ui,sans-serif';x.fillStyle='#f5be28';x.fillText('CREASE VIEW',W*.035,bh*.34);x.font='600 '+Math.round(bh*.2)+'px system-ui,sans-serif';x.fillStyle='#dbe3f7';x.fillText('Where the ball passed the batter',W*.035,bh*.7);
@@ -855,8 +858,9 @@ function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height
  // see-through wide-line walls at the crease (like TV wide reviews)
  for(const s of[-1,1]){const a=P(s*d.XW,0,ZC),b=P(s*d.XW,1.25,ZC),a2=P(s*d.XW,0,ZC+.9),b2=P(s*d.XW,1.25,ZC+.9);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b2[0],b2[1]);x.lineTo(a2[0],a2[1]);x.closePath();x.fillStyle='rgba(255,255,255,.10)';x.fill();x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.stroke()}
  if(d.body&&d.body.c){const o=P(0,0,ZC+.3),k=F/o[2];bodyDraw(x,d.body.c,m=>P(m,0,ZC+.3)[0],m=>o[1]-m*k,k,false,true)}
- // ball path
- const pts=d.path.filter(p=>p.Z>cam.z+1.2),n=pts.length;if(n<2)return;const L=Math.max(1,Math.floor(prog*(n-1)*1000)/1000);
+ // ball path (not drawn when the app could not measure this ball reliably)
+ if(d.unsure){const bh2=Math.round(H*.15);x.fillStyle='rgba(6,12,30,.82)';x.fillRect(W*.08,H*.5,W*.84,H*.24);x.strokeStyle='#f5be28';x.lineWidth=3;x.strokeRect(W*.08,H*.5,W*.84,H*.24);x.fillStyle='#f5be28';x.font='800 '+Math.round(H*.055)+'px system-ui,sans-serif';x.textAlign='center';x.fillText('Ball tracking not reliable for this ball',W/2,H*.6);x.fillStyle='#eef2fb';x.font='600 '+Math.round(H*.042)+'px system-ui,sans-serif';x.fillText('Decide from the slow-motion video replay',W/2,H*.68);x.textAlign='left'}
+ const pts=d.unsure?[]:d.path.filter(p=>p.Z>cam.z+1.2),n=pts.length;if(n<2)return;const L=Math.max(1,Math.floor(prog*(n-1)*1000)/1000);
  const at=k=>{const i=Math.min(n-2,Math.floor(k)),r=k-i,a=pts[i],b=pts[i+1];return{X:a.X+(b.X-a.X)*r,Y:a.Y+(b.Y-a.Y)*r,Z:a.Z+(b.Z-a.Z)*r}};
  const seg=[];for(let k=0;k<=L*(n-1)+1e-9;k+=.25)seg.push(at(Math.min(k,n-1-1e-6)));seg.push(at(Math.min(L*(n-1),n-1-1e-6)));
  x.lineCap='round';x.lineJoin='round';
@@ -873,7 +877,7 @@ function hkDraw(prog){const c=$('hwk'),x=c.getContext('2d'),W=c.width,H=c.height
  x.font='700 '+Math.round(bh*.24)+'px system-ui,sans-serif';x.fillStyle='#f5be28';x.textBaseline='middle';x.fillText('BALL TRACKING',W*.035,bh*.32);
  if(done){const t=state==='review'?'THIRD UMPIRE':state==='wide'?'WIDE':'NOT WIDE',col=state==='review'?'#f5be28':state==='wide'?'#e53935':'#1f9d55';
   x.font='800 '+Math.round(bh*.5)+'px system-ui,sans-serif';const tw=x.measureText(t).width;x.fillStyle=col;x.fillRect(W*.965-tw-W*.04,bh*.14,tw+W*.04,bh*.72);x.fillStyle='#fff';x.fillText(t,W*.965-tw-W*.02,bh*.52);
-  x.font='600 '+Math.round(bh*.22)+'px system-ui,sans-serif';x.fillStyle='#dbe3f7';x.fillText(state==='review'?'Close call: waiting for the decision':d.out?'About '+d.cm+' cm outside the '+d.side+' line':'About '+d.cm+' cm inside the line',W*.035,bh*.7)}
+  x.font='600 '+Math.round(bh*.22)+'px system-ui,sans-serif';x.fillStyle='#dbe3f7';x.fillText(d.unsure?'Position uncertain: decide from the video replay':state==='review'?'Close call: waiting for the decision':d.out?'About '+d.cm+' cm outside the '+d.side+' line':'About '+d.cm+' cm inside the line',W*.035,bh*.7)}
  try{if(done)hkFront()}catch(e){}}
 
 
@@ -927,7 +931,7 @@ function remoteCmd(m){const c=m&&m.c;if(c==='hand'){setHand(m.h);return}const sa
 // camera phone: send a close call to the umpire phone
 function netSendReview(rv){if(!(NET.role==='cam'&&NET.room&&NET.ok))return null;const id=Date.now().toString(36);
  const L2=JSON.parse(JSON.stringify(L));
- netPub('rev/'+id+'/m',{id,body:rv.body||null,app:rv.app,wide:rv.wide,pts:rv.pts,hit:rv.hit,T:rv.T,L:L2,n:rv.frames.length,cf:rv.cf,w:rv.w,h:rv.h,at:Date.now()});
+ netPub('rev/'+id+'/m',{id,unsure:!!rv.unsure,body:rv.body||null,app:rv.app,wide:rv.wide,pts:rv.pts,hit:rv.hit,T:rv.T,L:L2,n:rv.frames.length,cf:rv.cf,w:rv.w,h:rv.h,at:Date.now()});
  rv.frames.forEach((d,k)=>setTimeout(()=>netPub('rev/'+id+'/f',{k,d}),40+k*25));
  return id}
 function netRenderFrames(fr,cf,pts,bl,w,h){const out=[],c=document.createElement('canvas'),W2=Math.min(420,w),H2=Math.round(W2*h/w);c.width=W2;c.height=H2;const x=c.getContext('2d'),t=document.createElement('canvas');t.width=w;t.height=h;const tx2=t.getContext('2d');
@@ -981,7 +985,7 @@ function umpStatus(){const s=$('ust');if(!s)return;s.textContent=!NET.ok?(NET.er
 function umpShow(id){const R=NET.REV[id];if(!R||!R.meta||R.done||NET.cur===id)return;if(UROLE==='field')return;try{$('uaskm').hidden=true}catch(e){}if(!UROLE){try{UROLE=localStorage.getItem('wc-urole')||null}catch(e){}}NET.cur=id;const m=R.meta;
  $('uwait').hidden=true;$('urev').hidden=false;$('uapp').textContent='App says: '+m.app;$('udone').hidden=true;$('ubtns').hidden=false;
  UMP.imgs=[];UMP.i=0;UMP.play=true;$('upl').textContent='Pause';umpFrames();
- try{L=m.L;TU={ball:{x:m.hit.x,y:m.hit.y},pending:true,final:null};hkShow(m.pts,m.hit,m.T,m.wide,TU.ball,m.body||null);$('hwkw').hidden=false}catch(e){}
+ try{L=m.L;TU={ball:{x:m.hit.x,y:m.hit.y},pending:true,final:null};hkShow(m.pts,m.hit,m.T,m.wide,TU.ball,m.body||null);if(HK.data&&m.unsure){HK.data.unsure=true;hkRedraw()}$('hwkw').hidden=false}catch(e){}
  if(UROLE!=='field'){if(SND){reviewTone()}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
  try{$('urev').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function umpFrames(){const R=NET.REV[NET.cur];if(!R)return;const have=R.fr.filter(Boolean).length,n=R.meta?R.meta.n:have;
@@ -1073,7 +1077,7 @@ function dl(href,name){const a=document.createElement('a');a.href=href;a.downloa
 function liveCall(r,n){const lv=LV;let bc0=null;try{const c0=bodyCut(lv.R[Math.max(0,Math.min(lv.R.length-1,r.cf))]);if(c0)bc0={c:c0}}catch(e){}const dd=wcDecide(r,lv.T,bc0);r.hit=dd.hit;auto={ball:{x:r.hit.x,y:r.hit.y},sure:dd.sure,air:dd.air,dec:dd.dec,leg:dd.leg,legWide:dd.legWide};ball=auto.ball;track=r.pts;lv.cool=performance.now()/1000+3;step(3);draw();
  const wide=$('vd').classList.contains('w'),rev=TUON&&closeCall();if(!rev)announce(wide);else reviewTone();
 const Tsnap=lv.T.slice();let body=null;try{liveCall.bw=[];const ic=Math.max(0,Math.min(lv.R.length-1,r.cf)),is=Math.max(0,r.pts[0].f-3);const c=bodyCut(lv.R[ic]);liveCall.bw.push(bodyCut.why);const st=bodyCut(lv.R[is]);liveCall.bw.push(bodyCut.why);if(c)body={c,s:st}}catch(e){liveCall.bw.push(String(e))}
-try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball,body)}catch(e){}
+try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball,body);if(HK.data){HK.data.unsure=!dd.corr&&(dd.air||!dd.sure)&&!dd.leg;hkRedraw()}}catch(e){}
  const f0=Math.max(0,r.pts[0].f-4),f1=Math.min(n-1,r.cf+8),fr=lv.R.slice(f0,f1+1),cf=r.cf-f0,pts=r.pts.map(p=>({x:p.x,y:p.y,f:p.f-f0})),bl=auto.ball,vt=$('vt').textContent;
  lv.C=[];lv.T=[];lv.R=[];
  const c=$('rpc');c.width=lv.rc.width;c.height=lv.rc.height;c.hidden=false;$('rpa').hidden=false;$('res').hidden=false;
@@ -1085,7 +1089,7 @@ try{hkShow(r.pts,r.hit,Tsnap,wide,auto.ball,body)}catch(e){}
  frame(Math.min(fr.length-1,cf));const d=c.toDataURL('image/jpeg',.85);$('rimg').src=d;
  const t=document.createElement('canvas');t.width=300;t.height=Math.round(300*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
  const he={img:t.toDataURL('image/jpeg',.8),v:rev?'Review: '+vt:vt,cls:rev?'':wide?'w':'n',at:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};hist.unshift(he);drawHist();
- liveCall.last={body,fr,cf,pts,bl,w:lv.rc.width,h:lv.rc.height,rpts:r.pts,T:Tsnap,hit:{x:r.hit.x,y:r.hit.y},wide,he};{const W0=lv.rc.width,H0=lv.rc.height;callMade(he,wide,rev,bl,()=>netRenderFrames(fr,cf,pts,bl,W0,H0))}if(rev){openTU(he);camSend()}}
+ liveCall.last={unsure:!dd.corr&&(dd.air||!dd.sure)&&!dd.leg,body,fr,cf,pts,bl,w:lv.rc.width,h:lv.rc.height,rpts:r.pts,T:Tsnap,hit:{x:r.hit.x,y:r.hit.y},wide,he};{const W0=lv.rc.width,H0=lv.rc.height;callMade(he,wide,rev,bl,()=>netRenderFrames(fr,cf,pts,bl,W0,H0))}if(rev){openTU(he);camSend()}}
 function overlay(x,cw,ch,bl,pts,label,wide){const lw=Math.max(2,cw/300);x.lineCap='round';
  ['a','b'].forEach(k=>{x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=lw+2;x.beginPath();x.moveTo(xAt(L[k],0)*cw,0);x.lineTo(xAt(L[k],1)*cw,ch);x.stroke();x.strokeStyle='#fff';x.lineWidth=lw;x.stroke()});
  x.setLineDash([lw*4,lw*2]);x.strokeStyle='#38bdf8';x.lineWidth=lw*.8;x.beginPath();x.moveTo(0,yAt(L.c,0)*ch);x.lineTo(cw,yAt(L.c,1)*ch);x.stroke();x.setLineDash([]);
